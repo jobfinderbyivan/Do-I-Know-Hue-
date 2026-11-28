@@ -1,0 +1,52 @@
+name	hex	categories	in_deckA	suggested_action
+Alarming Slime	#2ce335	crude_bodily	1	review
+Apple Cherry	#f81404	brand_review	1	review
+Asian Spice	#118822	demographic_or_skin	1	review
+Bat’s Blood Soup	#ee3366	violence_death	1	review
+Blood Brother	#770011	violence_death	1	review
+Blood Burst	#ff474c	violence_death	1	review
+Blood Donor	#ea1822	violence_death	1	review
+Blood Kiss	#c30b0a	violence_death	1	review
+Blood Oath	#85323c	violence_death	1	review
+Blood of My Enemies	#e0413a	violence_death	1	review
+Blood of Zeus	#640f09	violence_death	1	review
+Blood Orange	#d1001c	violence_death	1	review
+Blood Rush	#aa2222	violence_death	1	review
+Bloody Mary	#ba0105	violence_death	0	review
+Bloody Salmon	#cc4433	violence_death	1	review
+Blue Blood	#6b7f81	violence_death	1	review
+Blue Overdose	#0020ef	violence_death	1	review
+Blue Screen of Death	#0033bb	violence_death	1	review
+Blush Bomb	#dd99aa	violence_death	1	review
+Candied Apple	#b95b6d	brand_review	1	review
+Candy Apple Red	#ff0800	brand_review	0	review
+Cherry Bomb	#b73d3f	violence_death	1	review
+Dead Forest	#434b4f	violence_death	1	review
+Dead Pixel	#3b3a3a	violence_death	1	review
+Death by Chocolate	#60443f	violence_death	1	review
+Death of a Star	#e760d2	violence_death	1	review
+Dragon’s Blood	#b84048	violence_death	1	review
+Electric Blood	#e23d2a	violence_death	1	review
+First Blood	#ed1c24	violence_death	1	review
+Flesh and Blood	#cf3f4f	demographic_or_skin,violence_death	1	review
+Golden Blood	#ff1155	violence_death	1	review
+Gun Powder	#484753	violence_death	1	review
+Indian Mesa	#d5a193	demographic_or_skin	1	review
+Indian Pale Ale	#d5bc26	demographic_or_skin	1	review
+Indian Red	#850e04	demographic_or_skin	1	review
+Indian Saffron	#ff9933	demographic_or_skin	0	review
+Indian Silk	#8a5773	demographic_or_skin	1	review
+Naked Noodle	#f7cb6e	sexual_or_vulgar	0	drop
+Nipple	#bb7777	sexual_or_vulgar	0	drop
+Nude Flamingo	#e58f7c	demographic_or_skin	1	review
+Nude Lips	#b5948d	demographic_or_skin	1	review
+Onion Skin	#eeeddf	demographic_or_skin	1	review
+Polished Apple	#862a2e	brand_review	1	review
+Porcelain Skin	#ffe7eb	demographic_or_skin	1	review
+Queens of the Dead	#652793	violence_death	1	review
+Slime Girl	#00bb88	crude_bodily	1	review
+Sour Apple Candy	#aaee22	brand_review	1	review
+Sour Apple Rings	#33bb00	brand_review	1	review
+The Grape War of 97’	#bb00ff	violence_death	0	review
+Van Dyke Brown	#664228	slur_or_hate	1	keep (false positive)
+War Paint Red	#dc571d	violence_death	1	review

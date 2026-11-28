@@ -1,0 +1,11 @@
+{
+  "name": "color-name-list",
+  "url": "https://github.com/meodai/color-names",
+  "commit": "f889f531210c04a62d2bc5394315ab203ee960c2",
+  "commit_date": "2026-11-19T04:27:22+00:00",
+  "file": "src/colornames.csv",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2017 David Aerne",
+  "rows": 32004,
+  "note": "Vendored unmodified. Provisional deck source until the color-register.org import. Required: keep LICENSE with the data and show attribution in the app (see THIRD_PARTY_NOTICES.md)."
+}

@@ -1,0 +1,976 @@
+[
+ {
+  "id": "V01",
+  "kind": "answer",
+  "name": "first correct on a new card",
+  "before": {
+   "streak": 0,
+   "best": 0,
+   "due": null,
+   "last": null,
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-01"
+  },
+  "after": {
+   "streak": 1,
+   "best": 1,
+   "due": "2026-01-03",
+   "last": "2026-01-01",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "queueBefore": "daily",
+  "queueAfter": "weekly",
+  "note": "leaves the Daily queue; next due in 2 days"
+ },
+ {
+  "id": "V02",
+  "kind": "answer",
+  "name": "second correct in a row",
+  "before": {
+   "streak": 1,
+   "best": 1,
+   "due": "2026-01-03",
+   "last": "2026-01-01",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-03"
+  },
+  "after": {
+   "streak": 2,
+   "best": 2,
+   "due": "2026-01-07",
+   "last": "2026-01-03",
+   "longestGap": 2,
+   "wrong": 0
+  },
+  "queueBefore": "weekly",
+  "queueAfter": "weekly",
+  "note": "interval 4"
+ },
+ {
+  "id": "V03",
+  "kind": "answer",
+  "name": "third correct: leaves Weekly queue (stage transition)",
+  "before": {
+   "streak": 2,
+   "best": 2,
+   "due": "2026-01-07",
+   "last": "2026-01-03",
+   "longestGap": 2,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-07"
+  },
+  "after": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-15",
+   "last": "2026-01-07",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "queueBefore": "weekly",
+  "queueAfter": "monthly",
+  "note": "interval 8; card-level Weekly -> Monthly"
+ },
+ {
+  "id": "V04",
+  "kind": "answer",
+  "name": "fourth correct",
+  "before": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-15",
+   "last": "2026-01-07",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-15"
+  },
+  "after": {
+   "streak": 4,
+   "best": 4,
+   "due": "2026-01-31",
+   "last": "2026-01-15",
+   "longestGap": 8,
+   "wrong": 0
+  },
+  "queueBefore": "monthly",
+  "queueAfter": "monthly",
+  "note": "interval 16"
+ },
+ {
+  "id": "V05",
+  "kind": "answer",
+  "name": "fifth correct: leaves Monthly queue (stage transition)",
+  "before": {
+   "streak": 4,
+   "best": 4,
+   "due": "2026-01-31",
+   "last": "2026-01-15",
+   "longestGap": 8,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-31"
+  },
+  "after": {
+   "streak": 5,
+   "best": 5,
+   "due": "2026-03-04",
+   "last": "2026-01-31",
+   "longestGap": 16,
+   "wrong": 0
+  },
+  "queueBefore": "monthly",
+  "queueAfter": "resting",
+  "note": "interval 32 (Jan 31 + 32 days = Mar 4 in 2026); card is out of every queue; proven gap 16"
+ },
+ {
+  "id": "V06",
+  "kind": "answer",
+  "name": "wrong from streak 4 (on time)",
+  "before": {
+   "streak": 4,
+   "best": 4,
+   "due": "2026-01-31",
+   "last": "2026-01-15",
+   "longestGap": 8,
+   "wrong": 0
+  },
+  "event": {
+   "correct": false,
+   "today": "2026-01-31"
+  },
+  "after": {
+   "streak": 0,
+   "best": 4,
+   "due": "2026-02-01",
+   "last": "2026-01-31",
+   "longestGap": 8,
+   "wrong": 1
+  },
+  "queueBefore": "monthly",
+  "queueAfter": "daily",
+  "note": "streak resets to 0, due next day, best streak and longest gap are kept"
+ },
+ {
+  "id": "V07",
+  "kind": "answer",
+  "name": "wrong on a brand-new card",
+  "before": {
+   "streak": 0,
+   "best": 0,
+   "due": null,
+   "last": null,
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": false,
+   "today": "2026-02-10"
+  },
+  "after": {
+   "streak": 0,
+   "best": 0,
+   "due": "2026-02-11",
+   "last": "2026-02-10",
+   "longestGap": 0,
+   "wrong": 1
+  },
+  "queueBefore": "daily",
+  "queueAfter": "daily",
+  "note": "card becomes 'seen' and is due tomorrow"
+ },
+ {
+  "id": "V08",
+  "kind": "answer",
+  "name": "correct after a lapse restarts the ladder at 2 days",
+  "before": {
+   "streak": 0,
+   "best": 4,
+   "due": "2026-02-01",
+   "last": "2026-01-31",
+   "longestGap": 8,
+   "wrong": 1
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-02-01"
+  },
+  "after": {
+   "streak": 1,
+   "best": 4,
+   "due": "2026-02-03",
+   "last": "2026-02-01",
+   "longestGap": 8,
+   "wrong": 1
+  },
+  "queueBefore": "daily",
+  "queueAfter": "weekly",
+  "note": "best stays 4; longestGap stays 8 (new gap is 1)"
+ },
+ {
+  "id": "V09",
+  "kind": "answer",
+  "name": "late correct (3 days overdue) still advances fully, interval counted from answer date",
+  "before": {
+   "streak": 2,
+   "best": 2,
+   "due": "2026-01-07",
+   "last": "2026-01-03",
+   "longestGap": 2,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-10"
+  },
+  "after": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-18",
+   "last": "2026-01-10",
+   "longestGap": 7,
+   "wrong": 0
+  },
+  "queueBefore": "weekly",
+  "queueAfter": "monthly",
+  "note": "proven gap is the real 7 days, not the scheduled 4"
+ },
+ {
+  "id": "V10",
+  "kind": "answer",
+  "name": "interval cap at 365: streak 8 -> 9",
+  "before": {
+   "streak": 8,
+   "best": 8,
+   "due": "2026-09-14",
+   "last": "2026-01-01",
+   "longestGap": 128,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-09-14"
+  },
+  "after": {
+   "streak": 9,
+   "best": 9,
+   "due": "2027-09-14",
+   "last": "2026-09-14",
+   "longestGap": 256,
+   "wrong": 0
+  },
+  "queueBefore": "resting",
+  "queueAfter": "resting",
+  "note": "2**9 = 512 is capped to 365"
+ },
+ {
+  "id": "V11",
+  "kind": "answer",
+  "name": "cap holds at streak 10 and crosses a leap day",
+  "before": {
+   "streak": 9,
+   "best": 9,
+   "due": "2027-09-14",
+   "last": "2026-09-14",
+   "longestGap": 256,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2027-09-14"
+  },
+  "after": {
+   "streak": 10,
+   "best": 10,
+   "due": "2028-09-13",
+   "last": "2027-09-14",
+   "longestGap": 365,
+   "wrong": 0
+  },
+  "queueBefore": "resting",
+  "queueAfter": "resting",
+  "note": "365 days after 2027-09-14 is 2028-09-13 because 2028-02-29 exists"
+ },
+ {
+  "id": "V12",
+  "kind": "answer",
+  "name": "wrong on a late card (20 days overdue)",
+  "before": {
+   "streak": 4,
+   "best": 4,
+   "due": "2026-01-31",
+   "last": "2026-01-15",
+   "longestGap": 8,
+   "wrong": 0
+  },
+  "event": {
+   "correct": false,
+   "today": "2026-02-20"
+  },
+  "after": {
+   "streak": 0,
+   "best": 4,
+   "due": "2026-02-21",
+   "last": "2026-02-20",
+   "longestGap": 8,
+   "wrong": 1
+  },
+  "queueBefore": "monthly",
+  "queueAfter": "daily",
+  "note": "due date is always tomorrow after a miss, however late"
+ },
+ {
+  "id": "V13",
+  "kind": "answer",
+  "name": "duplicate answer on the same day is ignored (idempotent)",
+  "before": {
+   "streak": 1,
+   "best": 1,
+   "due": "2026-01-03",
+   "last": "2026-01-01",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": false,
+   "today": "2026-01-01"
+  },
+  "after": {
+   "streak": 1,
+   "best": 1,
+   "due": "2026-01-03",
+   "last": "2026-01-01",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "queueBefore": "weekly",
+  "queueAfter": "weekly",
+  "note": "protects against a reload or a double tap"
+ },
+ {
+  "id": "V14",
+  "kind": "answer",
+  "name": "device clock moved backwards is ignored",
+  "before": {
+   "streak": 2,
+   "best": 2,
+   "due": "2026-01-07",
+   "last": "2026-01-03",
+   "longestGap": 2,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-01-02"
+  },
+  "after": {
+   "streak": 2,
+   "best": 2,
+   "due": "2026-01-07",
+   "last": "2026-01-03",
+   "longestGap": 2,
+   "wrong": 0
+  },
+  "queueBefore": "weekly",
+  "queueAfter": "weekly",
+  "note": "today < last answered date"
+ },
+ {
+  "id": "V15",
+  "kind": "answer",
+  "name": "year rollover",
+  "before": {
+   "streak": 0,
+   "best": 0,
+   "due": null,
+   "last": null,
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2026-12-31"
+  },
+  "after": {
+   "streak": 1,
+   "best": 1,
+   "due": "2027-01-02",
+   "last": "2026-12-31",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "queueBefore": "daily",
+  "queueAfter": "weekly",
+  "note": ""
+ },
+ {
+  "id": "V16",
+  "kind": "answer",
+  "name": "leap day inside the interval",
+  "before": {
+   "streak": 1,
+   "best": 1,
+   "due": "2028-02-27",
+   "last": "2028-02-25",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2028-02-27"
+  },
+  "after": {
+   "streak": 2,
+   "best": 2,
+   "due": "2028-03-02",
+   "last": "2028-02-27",
+   "longestGap": 2,
+   "wrong": 0
+  },
+  "queueBefore": "weekly",
+  "queueAfter": "weekly",
+  "note": "Feb 27 + 4 days = Mar 2 in 2028"
+ },
+ {
+  "id": "V17",
+  "kind": "answer",
+  "name": "daylight-saving date is irrelevant to date arithmetic (US spring-forward 2025-03-09)",
+  "before": {
+   "streak": 0,
+   "best": 0,
+   "due": null,
+   "last": null,
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "event": {
+   "correct": true,
+   "today": "2025-03-08"
+  },
+  "after": {
+   "streak": 1,
+   "best": 1,
+   "due": "2025-03-10",
+   "last": "2025-03-08",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "queueBefore": "daily",
+  "queueAfter": "weekly",
+  "note": "a 24-hour-multiple rule would give 2025-03-11 for a 23:30 answer"
+ },
+ {
+  "id": "V18",
+  "kind": "isDue",
+  "name": "isDue due=2026-01-15 today=2026-01-14",
+  "card": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-15",
+   "last": "2026-01-07",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "today": "2026-01-14",
+  "expect": false
+ },
+ {
+  "id": "V19",
+  "kind": "isDue",
+  "name": "isDue due=2026-01-15 today=2026-01-15",
+  "card": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-15",
+   "last": "2026-01-07",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "today": "2026-01-15",
+  "expect": true
+ },
+ {
+  "id": "V20",
+  "kind": "isDue",
+  "name": "isDue due=2026-01-15 today=2026-01-16",
+  "card": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-15",
+   "last": "2026-01-07",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "today": "2026-01-16",
+  "expect": true
+ },
+ {
+  "id": "V21",
+  "kind": "isDue",
+  "name": "isDue due=None today=2026-01-15",
+  "card": {
+   "streak": 3,
+   "best": 3,
+   "due": null,
+   "last": "2026-01-07",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "today": "2026-01-15",
+  "expect": false
+ },
+ {
+  "id": "V22",
+  "kind": "queueOf",
+  "name": "queue by streak (rung-based reading)",
+  "cases": [
+   [
+    {
+     "streak": 0,
+     "best": 0,
+     "due": null,
+     "last": null,
+     "longestGap": 0,
+     "wrong": 0
+    },
+    "daily"
+   ],
+   [
+    {
+     "streak": 0,
+     "best": 4,
+     "due": "2026-02-01",
+     "last": "2026-01-31",
+     "longestGap": 8,
+     "wrong": 1
+    },
+    "daily"
+   ],
+   [
+    {
+     "streak": 1,
+     "best": 1,
+     "due": "2026-01-03",
+     "last": "2026-01-01",
+     "longestGap": 0,
+     "wrong": 0
+    },
+    "weekly"
+   ],
+   [
+    {
+     "streak": 2,
+     "best": 2,
+     "due": "2026-01-07",
+     "last": "2026-01-03",
+     "longestGap": 2,
+     "wrong": 0
+    },
+    "weekly"
+   ],
+   [
+    {
+     "streak": 3,
+     "best": 3,
+     "due": "2026-01-15",
+     "last": "2026-01-07",
+     "longestGap": 4,
+     "wrong": 0
+    },
+    "monthly"
+   ],
+   [
+    {
+     "streak": 4,
+     "best": 4,
+     "due": "2026-01-31",
+     "last": "2026-01-15",
+     "longestGap": 8,
+     "wrong": 0
+    },
+    "monthly"
+   ],
+   [
+    {
+     "streak": 5,
+     "best": 5,
+     "due": "2026-03-04",
+     "last": "2026-01-31",
+     "longestGap": 16,
+     "wrong": 0
+    },
+    "resting"
+   ]
+  ]
+ },
+ {
+  "id": "V23",
+  "kind": "deck",
+  "name": "stage transition: LEVEL 1 reached (last card leaves Daily queue)",
+  "before": [
+   {
+    "streak": 1,
+    "best": 1,
+    "due": "2026-01-11",
+    "last": "2026-01-09",
+    "longestGap": 0,
+    "wrong": 0
+   },
+   {
+    "streak": 3,
+    "best": 3,
+    "due": "2026-01-20",
+    "last": "2026-01-10",
+    "longestGap": 4,
+    "wrong": 0
+   },
+   {
+    "streak": 0,
+    "best": 0,
+    "due": "2026-01-10",
+    "last": "2026-01-09",
+    "longestGap": 0,
+    "wrong": 1
+   }
+  ],
+  "event": {
+   "index": 2,
+   "correct": true,
+   "today": "2026-01-10"
+  },
+  "afterCard": {
+   "streak": 1,
+   "best": 1,
+   "due": "2026-01-12",
+   "last": "2026-01-10",
+   "longestGap": 1,
+   "wrong": 1
+  },
+  "levelsBefore": {
+   "level1": false,
+   "level2": false,
+   "level3": false
+  },
+  "levelsAfter": {
+   "level1": true,
+   "level2": false,
+   "level3": false
+  },
+  "newlyReached": [
+   "level1"
+  ],
+  "countsAfter": {
+   "out1": 3,
+   "out2": 1,
+   "out3": 0
+  },
+  "queuesAfter": {
+   "daily": 0,
+   "weekly": 2,
+   "monthly": 1,
+   "resting": 0
+  },
+  "provenGapAfter": 0,
+  "note": "provenGap here is min(0,4,1)=0: a card that has only ever been answered once has proven no gap yet"
+ },
+ {
+  "id": "V24",
+  "kind": "deck",
+  "name": "stage transition: LEVEL 2 reached (last card leaves Weekly queue)",
+  "before": [
+   {
+    "streak": 3,
+    "best": 3,
+    "due": "2026-01-15",
+    "last": "2026-01-07",
+    "longestGap": 4,
+    "wrong": 0
+   },
+   {
+    "streak": 5,
+    "best": 5,
+    "due": "2026-02-21",
+    "last": "2026-01-20",
+    "longestGap": 16,
+    "wrong": 0
+   },
+   {
+    "streak": 2,
+    "best": 2,
+    "due": "2026-01-12",
+    "last": "2026-01-08",
+    "longestGap": 2,
+    "wrong": 0
+   }
+  ],
+  "event": {
+   "index": 2,
+   "correct": true,
+   "today": "2026-01-12"
+  },
+  "afterCard": {
+   "streak": 3,
+   "best": 3,
+   "due": "2026-01-20",
+   "last": "2026-01-12",
+   "longestGap": 4,
+   "wrong": 0
+  },
+  "levelsBefore": {
+   "level1": true,
+   "level2": false,
+   "level3": false
+  },
+  "levelsAfter": {
+   "level1": true,
+   "level2": true,
+   "level3": false
+  },
+  "newlyReached": [
+   "level2"
+  ],
+  "countsAfter": {
+   "out1": 3,
+   "out2": 3,
+   "out3": 1
+  },
+  "queuesAfter": {
+   "daily": 0,
+   "weekly": 0,
+   "monthly": 2,
+   "resting": 1
+  },
+  "provenGapAfter": 4,
+  "note": ""
+ },
+ {
+  "id": "V25",
+  "kind": "deck",
+  "name": "stage transition: LEVEL 3 reached (last card leaves Monthly queue) -> badge unlocks",
+  "before": [
+   {
+    "streak": 6,
+    "best": 6,
+    "due": "2026-03-20",
+    "last": "2026-01-15",
+    "longestGap": 32,
+    "wrong": 0
+   },
+   {
+    "streak": 5,
+    "best": 5,
+    "due": "2026-02-21",
+    "last": "2026-01-20",
+    "longestGap": 16,
+    "wrong": 0
+   },
+   {
+    "streak": 4,
+    "best": 4,
+    "due": "2026-01-31",
+    "last": "2026-01-15",
+    "longestGap": 8,
+    "wrong": 0
+   }
+  ],
+  "event": {
+   "index": 2,
+   "correct": true,
+   "today": "2026-01-31"
+  },
+  "afterCard": {
+   "streak": 5,
+   "best": 5,
+   "due": "2026-03-04",
+   "last": "2026-01-31",
+   "longestGap": 16,
+   "wrong": 0
+  },
+  "levelsBefore": {
+   "level1": true,
+   "level2": true,
+   "level3": false
+  },
+  "levelsAfter": {
+   "level1": true,
+   "level2": true,
+   "level3": true
+  },
+  "newlyReached": [
+   "level3"
+  ],
+  "countsAfter": {
+   "out1": 3,
+   "out2": 3,
+   "out3": 3
+  },
+  "queuesAfter": {
+   "daily": 0,
+   "weekly": 0,
+   "monthly": 0,
+   "resting": 3
+  },
+  "provenGapAfter": 16,
+  "note": "badge memory span = min longestGap = 16 days; minimum scheduled rest = 32 days"
+ },
+ {
+  "id": "V26",
+  "kind": "deck",
+  "name": "levels are latched: a lapse after Level 3 lowers live counts but not the level",
+  "before": [
+   {
+    "streak": 6,
+    "best": 6,
+    "due": "2026-03-20",
+    "last": "2026-01-15",
+    "longestGap": 32,
+    "wrong": 0
+   },
+   {
+    "streak": 5,
+    "best": 5,
+    "due": "2026-02-21",
+    "last": "2026-01-20",
+    "longestGap": 16,
+    "wrong": 0
+   },
+   {
+    "streak": 5,
+    "best": 5,
+    "due": "2026-03-04",
+    "last": "2026-01-31",
+    "longestGap": 16,
+    "wrong": 0
+   }
+  ],
+  "event": {
+   "index": 1,
+   "correct": false,
+   "today": "2026-02-21"
+  },
+  "afterCard": {
+   "streak": 0,
+   "best": 5,
+   "due": "2026-02-22",
+   "last": "2026-02-21",
+   "longestGap": 16,
+   "wrong": 1
+  },
+  "levelsBefore": {
+   "level1": true,
+   "level2": true,
+   "level3": true
+  },
+  "levelsAfter": {
+   "level1": true,
+   "level2": true,
+   "level3": true
+  },
+  "newlyReached": [],
+  "countsAfter": {
+   "out1": 2,
+   "out2": 2,
+   "out3": 2
+  },
+  "queuesAfter": {
+   "daily": 1,
+   "weekly": 0,
+   "monthly": 0,
+   "resting": 2
+  },
+  "provenGapAfter": 16,
+  "note": "leaderboard 'currently out of queue' counts drop; level achievements do not"
+ },
+ {
+  "id": "V27",
+  "kind": "deck",
+  "name": "an unseen (new) card blocks Level 1; leaderboard counts include unseen cards as in-queue",
+  "before": [
+   {
+    "streak": 1,
+    "best": 1,
+    "due": "2026-01-03",
+    "last": "2026-01-01",
+    "longestGap": 0,
+    "wrong": 0
+   },
+   {
+    "streak": 0,
+    "best": 0,
+    "due": null,
+    "last": null,
+    "longestGap": 0,
+    "wrong": 0
+   },
+   {
+    "streak": 0,
+    "best": 0,
+    "due": null,
+    "last": null,
+    "longestGap": 0,
+    "wrong": 0
+   },
+   {
+    "streak": 5,
+    "best": 5,
+    "due": "2026-03-04",
+    "last": "2026-01-31",
+    "longestGap": 16,
+    "wrong": 0
+   }
+  ],
+  "event": {
+   "index": 1,
+   "correct": true,
+   "today": "2026-01-02"
+  },
+  "afterCard": {
+   "streak": 1,
+   "best": 1,
+   "due": "2026-01-04",
+   "last": "2026-01-02",
+   "longestGap": 0,
+   "wrong": 0
+  },
+  "levelsBefore": {
+   "level1": false,
+   "level2": false,
+   "level3": false
+  },
+  "levelsAfter": {
+   "level1": false,
+   "level2": false,
+   "level3": false
+  },
+  "newlyReached": [],
+  "countsAfter": {
+   "out1": 3,
+   "out2": 1,
+   "out3": 1
+  },
+  "queuesAfter": {
+   "daily": 1,
+   "weekly": 2,
+   "monthly": 0,
+   "resting": 1
+  },
+  "provenGapAfter": 0,
+  "note": "after the event one card is still unseen, so Level 1 stays false"
+ }
+]

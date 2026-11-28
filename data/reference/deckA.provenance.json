@@ -1,0 +1,26 @@
+{
+ "source": "https://github.com/meodai/color-names",
+ "commit": "f889f531210c04a62d2bc5394315ab203ee960c2",
+ "commit_date": "2026-11-19T04:27:22+00:00",
+ "pipeline": "Best of (good name == x) -> hygiene drop -> greedy thinning delta=0.005 OKLab -> difficulty score -> tiers -> constrained interleave",
+ "counts": {
+  "full": 32004,
+  "best_of": 5000,
+  "short": 3099,
+  "hygiene_dropped": 2,
+  "deckA": 4447
+ },
+ "weights": {
+  "length": 0.2,
+  "rarity": 0.25,
+  "anchor": 0.2,
+  "foreign": 0.1,
+  "distinct": 0.25
+ },
+ "tier_cuts_T2_T5_on_S": [
+  0.4692132007908728,
+  0.5480048574241276,
+  0.6248750762971431
+ ],
+ "thin_delta": 0.005
+}
