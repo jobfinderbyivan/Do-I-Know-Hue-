@@ -13,6 +13,8 @@
     "dev:web": "vite --config web/vite.config.ts",
     "build": "npm run build:deck && npm run build:web && npm run build:server",
     "build:deck": "tsx scripts/build-deck.ts",
+    "build:deck:register": "tsx scripts/build-deck.ts --source register --input data/register/ORCN_All_Colors.json",
+    "extract:register": "tsx scripts/extract-register.ts",
     "build:web": "vite build --config web/vite.config.ts",
     "build:server": "esbuild server/src/index.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server/index.js",
     "start": "node dist/server/index.js",

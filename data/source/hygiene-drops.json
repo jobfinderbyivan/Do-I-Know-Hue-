@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "note": "Editable list of color names the build removes before thinning (docs/research/data-and-ordering.md section 6). Names are matched case-insensitively. Only names listed under \"drop\" are removed; \"reviewedAndKept\" is documentation of heuristic hits that a human looked at and decided to keep. The word-list heuristic in scripts/lib/hygiene.ts found these; a human reviewed them.",
+  "drop": [
+    { "name": "Naked Noodle", "reason": "sexual_or_vulgar: contains the word \"naked\"; off-brand for a color-learning app" },
+    { "name": "Nipple", "reason": "sexual_or_vulgar: anatomical word; off-brand for a color-learning app" }
+  ],
+  "reviewedAndKept": [
+    { "name": "Van Dyke Brown", "reason": "false positive: matches the token \"dyke\", but it is the name of the Flemish painter Anthony van Dyck's brown pigment" },
+    { "name": "Moby Dick", "reason": "false positive: matches the token \"dick\", but it is the title of the novel (the research pipeline exempted it by name; it is not in the Best of set)" }
+  ]
+}

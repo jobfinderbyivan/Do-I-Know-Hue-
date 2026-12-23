@@ -1,0 +1,3 @@
+# Raw fetched pages and the run log are large and reproducible from the site; do not commit them.
+cache/
+crawl.log
