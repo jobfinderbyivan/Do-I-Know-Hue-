@@ -1,0 +1,20 @@
+{
+  "name": "Do I Know Hue",
+  "short_name": "Do I Know Hue",
+  "description": "A one-tap color-name game. See a color, tap its name, and a spaced-repetition schedule brings it back just before you forget.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#12101b",
+  "theme_color": "#12101b",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

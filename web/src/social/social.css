@@ -1,0 +1,697 @@
+/*
+ * Styles for the leaderboard sheet and (shared) sheet chrome. DECISIONS.md section 10: the color is the interface, so
+ * the sheet is quiet dark glass with one cream action color; the spectrum bar is the only decoration.
+ * Every game-shell token is read with a fallback so the sheet also works alone (sandbox, tests).
+ * Contrast: cream (#f6f1e6) on the sheet surface is above 12:1; muted text is above 6:1 (WCAG 2.2 AA needs 4.5:1).
+ */
+.hue-sheet-root {
+  --hs-ink: #14141c;
+  --hs-cream: #f6f1e6;
+  --hs-muted: rgba(246, 241, 230, 0.68);
+  --hs-line: rgba(246, 241, 230, 0.12);
+  --hs-panel: rgba(255, 255, 255, 0.06);
+  --hs-panel-strong: rgba(255, 255, 255, 0.1);
+  --hs-good: #7ee0b0;
+  --hs-warn: #ffcf6e;
+  --hs-bad: #ff9a9a;
+  --hs-focus: #a9ccff;
+  --hs-spectrum: linear-gradient(90deg, #ff5d6c, #ffa24d, #ffe14d, #5ddb8a, #4dc7ff, #7c6bff, #e05cff);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-family: var(--font-ui, 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  color: var(--hs-cream);
+  -webkit-font-smoothing: antialiased;
+}
+.hue-sheet-root *,
+.hue-sheet-root *::before,
+.hue-sheet-root *::after {
+  box-sizing: border-box;
+}
+.hue-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 6, 12, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: hue-fade 0.25s ease-out;
+}
+.hue-sheet {
+  position: relative;
+  width: min(580px, 100%);
+  max-height: min(92dvh, 880px);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(38, 38, 52, 0.96) 0%, rgba(17, 17, 25, 0.98) 100%);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+  border-bottom: 0;
+  border-radius: var(--radius-card, 28px) var(--radius-card, 28px) 0 0;
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.5);
+  animation: hue-rise 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  outline: none;
+  overflow: hidden;
+}
+@media (min-width: 720px) {
+  .hue-sheet-root {
+    align-items: center;
+  }
+  .hue-sheet {
+    max-height: min(86dvh, 820px);
+    border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+    border-radius: var(--radius-card, 28px);
+  }
+}
+/* The board wants the full height so the pinned row sits at the bottom; the other sheets fit their content. */
+.hue-sheet--tall {
+  height: min(92dvh, 880px);
+}
+.hue-sheet-grab {
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(246, 241, 230, 0.22);
+  margin: 10px auto 0;
+  flex: none;
+}
+.hue-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 10px 20px;
+  flex: none;
+}
+.hue-sheet-title {
+  margin: 0;
+  font-family: var(--font-display, 'Fraunces Variable', Fraunces, Georgia, serif);
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.hue-spectrum-bar {
+  height: 3px;
+  margin: 0 20px 6px;
+  border-radius: 3px;
+  background: var(--hs-spectrum);
+  opacity: 0.9;
+  flex: none;
+}
+.hue-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--hs-line);
+  background: var(--hs-panel);
+  color: var(--hs-cream);
+  cursor: pointer;
+}
+.hue-icon-btn:hover {
+  background: var(--hs-panel-strong);
+}
+.hue-sheet button:focus-visible,
+.hue-sheet input:focus-visible,
+.hue-sheet [role='tab']:focus-visible,
+.hue-sheet [role='switch']:focus-visible,
+.hue-sheet [tabindex]:focus-visible {
+  outline: 3px solid var(--hs-focus);
+  outline-offset: 2px;
+}
+.hue-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 20px 24px;
+  -webkit-overflow-scrolling: touch;
+}
+.hue-lead {
+  margin: 6px 0 18px;
+  color: var(--hs-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hue-banner {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  background: rgba(255, 207, 110, 0.12);
+  border: 1px solid rgba(255, 207, 110, 0.38);
+}
+.hue-banner[data-tone='bad'] {
+  background: rgba(255, 154, 154, 0.12);
+  border-color: rgba(255, 154, 154, 0.42);
+}
+.hue-banner[data-tone='good'] {
+  background: rgba(126, 224, 176, 0.12);
+  border-color: rgba(126, 224, 176, 0.4);
+}
+
+/* ---- join step ---- */
+.hue-field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hs-muted);
+  margin-bottom: 8px;
+}
+.hue-input {
+  width: 100%;
+  height: 58px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--hs-cream);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1.5px solid rgba(246, 241, 230, 0.28);
+  border-radius: 18px;
+}
+.hue-input::placeholder {
+  color: rgba(246, 241, 230, 0.4);
+}
+.hue-input[data-state='available'] {
+  border-color: var(--hs-good);
+}
+.hue-input[data-state='bad'] {
+  border-color: var(--hs-bad);
+}
+.hue-name-status {
+  min-height: 24px;
+  margin: 10px 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--hs-muted);
+}
+.hue-name-status[data-kind='available'] {
+  color: var(--hs-good);
+}
+.hue-name-status[data-kind='taken'],
+.hue-name-status[data-kind='reserved'],
+.hue-name-status[data-kind='invalid'],
+.hue-name-status[data-kind='error'] {
+  color: var(--hs-bad);
+}
+.hue-name-status svg {
+  flex: none;
+}
+.hue-spin {
+  animation: hue-spin 0.9s linear infinite;
+  transform-origin: 50% 50%;
+}
+.hue-share-card {
+  margin: 20px 0 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--hs-panel);
+  border: 1px solid var(--hs-line);
+}
+.hue-share-card h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hs-muted);
+  font-weight: 600;
+}
+.hue-share-nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.hue-share-nums b {
+  display: block;
+  font-family: var(--font-display, 'Fraunces Variable', Fraunces, Georgia, serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hue-share-nums span {
+  font-size: 12px;
+  color: var(--hs-muted);
+}
+.hue-consent {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 8px 0 18px;
+  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  color: var(--hs-cream);
+  background: var(--hs-panel);
+  border: 1px solid var(--hs-line);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.hue-consent p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.hue-switch {
+  position: relative;
+  width: 54px;
+  height: 32px;
+  border-radius: 32px;
+  background: rgba(246, 241, 230, 0.2);
+  transition: background 0.2s;
+  flex: none;
+}
+.hue-switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--hs-cream);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hue-consent[aria-checked='true'] .hue-switch {
+  background: #3ebd86;
+}
+.hue-consent[aria-checked='true'] .hue-switch::after {
+  transform: translateX(22px);
+  background: #fff;
+}
+.hue-consent[aria-checked='true'] .hue-switch::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 9px;
+  left: 11px;
+  width: 8px;
+  height: 4px;
+  border-left: 2.5px solid #0f5a3b;
+  border-bottom: 2.5px solid #0f5a3b;
+  transform: rotate(-45deg);
+}
+.hue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 24px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 650;
+  border-radius: var(--radius-pill, 999px);
+  border: 0;
+  cursor: pointer;
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+  transition: transform 0.12s, opacity 0.2s;
+}
+.hue-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.hue-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+.hue-btn[data-wide] {
+  width: 100%;
+}
+.hue-btn[data-variant='ghost'] {
+  background: var(--hs-panel);
+  color: var(--hs-cream);
+  border: 1px solid rgba(246, 241, 230, 0.26);
+}
+.hue-btn[data-variant='danger'] {
+  background: #ffb4b4;
+  color: #3a0a0a;
+}
+.hue-btn[data-size='small'] {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.hue-hint {
+  margin: 10px 4px 0;
+  font-size: 13px;
+  color: var(--hs-muted);
+  text-align: center;
+}
+.hue-fineprint {
+  margin: 18px 4px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--hs-muted);
+  text-align: center;
+}
+
+/* ---- board ---- */
+.hue-board-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hue-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 4px 20px 0;
+  padding: 4px;
+  border-radius: var(--radius-pill, 999px);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--hs-line);
+  flex: none;
+}
+.hue-tab {
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hs-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  cursor: pointer;
+}
+.hue-tab[aria-selected='true'] {
+  background: var(--hs-cream);
+  color: var(--hs-ink);
+}
+.hue-board-caption {
+  margin: 12px 22px 4px;
+  font-size: 13px;
+  color: var(--hs-muted);
+  line-height: 1.4;
+  flex: none;
+}
+.hue-board-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.hue-board-head,
+.hue-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 158px;
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 8px;
+}
+.hue-board-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 34px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hs-muted);
+  background: linear-gradient(180deg, rgba(24, 24, 34, 1) 70%, rgba(24, 24, 34, 0));
+}
+.hue-cols {
+  display: grid;
+  grid-template-columns: 54px 48px 48px;
+  text-align: right;
+  gap: 4px;
+}
+.hue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hue-row {
+  min-height: 64px;
+  border-bottom: 1px solid var(--hs-line);
+}
+.hue-row[data-me='true'] {
+  background: rgba(246, 241, 230, 0.08);
+  border-radius: 16px;
+  border-bottom-color: transparent;
+}
+.hue-rank {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hs-muted);
+}
+.hue-rank[data-podium='1'],
+.hue-rank[data-podium='2'],
+.hue-rank[data-podium='3'] {
+  color: #1a1206;
+}
+.hue-rank[data-podium='1'] {
+  background: linear-gradient(135deg, #ffe596, #e8b53a);
+}
+.hue-rank[data-podium='2'] {
+  background: linear-gradient(135deg, #f1f3f6, #aeb6c2);
+}
+.hue-rank[data-podium='3'] {
+  background: linear-gradient(135deg, #f4c9a0, #c4824a);
+}
+.hue-who {
+  min-width: 0;
+  padding: 8px 0;
+}
+.hue-name {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hue-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--hs-muted);
+  white-space: nowrap;
+}
+.hue-level {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #14141c;
+  background: #9fb1c4;
+}
+.hue-level[data-level='1'] {
+  background: #8fd6c2;
+}
+.hue-level[data-level='2'] {
+  background: #ffd37a;
+}
+.hue-level[data-level='3'] {
+  background: var(--hs-spectrum);
+}
+.hue-counts {
+  display: grid;
+  grid-template-columns: 54px 48px 48px;
+  text-align: right;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.hue-counts b {
+  font-weight: 700;
+  font-size: 16px;
+}
+.hue-counts span {
+  color: var(--hs-muted);
+}
+.hue-pin {
+  flex: none;
+  margin: 8px 12px 0;
+  padding: 2px 0;
+  border-radius: 20px;
+  background: rgba(70, 70, 96, 0.9);
+  border: 1px solid rgba(246, 241, 230, 0.2);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.35);
+}
+.hue-pin .hue-row {
+  border-bottom: 0;
+  background: transparent;
+}
+.hue-you-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hs-ink);
+  background: var(--hs-cream);
+  vertical-align: 2px;
+}
+.hue-footnote {
+  flex: none;
+  margin: 8px 22px 14px;
+  font-size: 12px;
+  color: var(--hs-muted);
+  line-height: 1.45;
+  text-align: center;
+}
+.hue-board-actions {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 10px;
+}
+.hue-state {
+  padding: 36px 12px;
+  text-align: center;
+  color: var(--hs-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hue-state b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--hs-cream);
+  font-size: 17px;
+}
+.hue-skeleton {
+  height: 64px;
+  margin: 0 8px;
+  border-bottom: 1px solid var(--hs-line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hue-skeleton i {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+  background-size: 200% 100%;
+  animation: hue-shimmer 1.4s linear infinite;
+}
+.hue-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hue-link-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hs-cream);
+  background: var(--hs-panel);
+  border: 1px solid var(--hs-line);
+  border-radius: var(--radius-pill, 999px);
+  cursor: pointer;
+}
+
+/* ---- manage ---- */
+.hue-manage h3 {
+  margin: 22px 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hs-muted);
+}
+.hue-manage p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--hs-muted);
+}
+.hue-manage .hue-who-line {
+  font-family: var(--font-display, 'Fraunces Variable', Fraunces, Georgia, serif);
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--hs-cream);
+  margin: 6px 0 0;
+}
+.hue-confirm {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(255, 154, 154, 0.1);
+  border: 1px solid rgba(255, 154, 154, 0.4);
+}
+.hue-confirm-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.hue-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes hue-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hue-rise {
+  from {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+}
+@keyframes hue-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hue-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hue-sheet,
+  .hue-sheet-backdrop {
+    animation: none;
+  }
+  .hue-spin,
+  .hue-skeleton i {
+    animation: none;
+  }
+  .hue-switch::after,
+  .hue-switch,
+  .hue-btn {
+    transition: none;
+  }
+}

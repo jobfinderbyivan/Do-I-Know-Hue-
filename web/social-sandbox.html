@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  DEV-ONLY harness for the social features (leaderboard sheet, badge studio). Not part of the production build:
+  web/vite.config.ts builds index.html only. Run:  npx vite --config web/vite.config.ts --port 5174
+  and open /social-sandbox.html?view=join|board|manage|studio|studio-locked|badges  (see src/social/sandbox.tsx).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Social sandbox (development only)</title>
+    <style>
+      html, body { margin: 0; height: 100%; font-family: 'Inter Variable', system-ui, sans-serif; }
+      #root { min-height: 100%; }
+      .sb-stage { min-height: 100dvh; display: grid; place-items: center; }
+      .sb-reopen { padding: 12px 18px; border-radius: 999px; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+      .sb-status { position: fixed; left: 8px; bottom: 4px; font-size: 10px; color: rgba(255, 255, 255, 0.5); }
+      .sb-badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; padding: 24px; width: 100%; box-sizing: border-box; }
+      .sb-badges h2 { margin: 0 0 8px; color: #fff; font-size: 16px; }
+      .sb-badges svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+      .sb-wide { margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/social/sandbox.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,139 @@
+/*
+ * Design tokens and a small reset (docs/DECISIONS.md section 10: "the color is the interface").
+ * Fonts are self-hosted through @fontsource-variable (imported in main.tsx); no request leaves the origin.
+ * The per-card variables (--bg, --fg, --glass, --glass-border, --pill-fg) are set on each card layer by the
+ * game; the values below are the calm defaults used before the first card exists.
+ */
+:root {
+  color-scheme: dark;
+
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  /* Chrome palette (sheets, done screen). Dark ink with a faint violet cast so any card color sits well on it. */
+  --ink-950: #0b0a10;
+  --ink-900: #12101b;
+  --ink-800: #1a1827;
+  --ink-700: #252238;
+  --ink-600: #322e4a;
+  --text: #f5f2fa;
+  --text-dim: rgb(245 242 250 / 0.7);
+  --text-soft: rgb(245 242 250 / 0.55);
+  --line: rgb(255 255 255 / 0.11);
+  --accent: #c9b8ff;
+
+  /* Per-card stage colors (overridden on each layer). */
+  --bg: var(--ink-900);
+  --fg: #ffffff;
+  --glass: rgb(255 255 255 / 0.14);
+  --glass-border: rgb(255 255 255 / 0.26);
+  --pill-fg: #ffffff;
+
+  --radius-pill: 999px;
+  --radius-card: 28px;
+  --radius-sheet: 30px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --tap: 56px;
+  --pill-gap: 12px;
+
+  /* Motion (section 10). The same numbers live in src/game/timing.ts. */
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-hold-correct: 750ms;
+  --dur-hold-wrong: 1600ms;
+  --dur-reveal: 450ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --z-topbar: 10;
+  --z-done: 20;
+  --z-sheet: 30;
+  --z-celebration: 40;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ink-900);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus, var(--accent));
+  outline-offset: 3px;
+}
+
+/* Visible to screen readers only (the polite live region). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

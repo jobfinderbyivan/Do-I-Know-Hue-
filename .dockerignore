@@ -1,0 +1,19 @@
+# Keep the build context small and keep secrets and local data out of the image.
+.git
+.gitignore
+node_modules
+dist
+.pglite
+.env
+.env.*
+!.env.example
+*.log
+coverage
+playwright-report
+test-results
+tests
+docs
+Dockerfile
+.dockerignore
+# Large, git-ignored crawl output of the optional register extractor (never part of a normal build).
+data/register

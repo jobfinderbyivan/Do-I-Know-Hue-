@@ -1,0 +1,544 @@
+/*
+ * Sheets (stats, credits), the done screen and the level-up celebration (docs/DECISIONS.md section 10).
+ * Surfaces are dark ink with a thin strip of the current card color on top, so the color stays the interface
+ * even in the chrome.
+ */
+
+/* ------------------------------------------------------------------ done screen */
+.done {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-done);
+  display: grid;
+  place-items: center;
+  padding: calc(72px + env(safe-area-inset-top)) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  color: var(--text);
+  text-align: center;
+  background: var(--done-bg, var(--ink-900));
+}
+.done__inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  width: min(100%, 420px);
+}
+.done__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(40px, 11vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.done__lead {
+  font-size: 18px;
+  color: var(--text-dim);
+  text-wrap: balance;
+}
+.done__lead strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.done__dots {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.done__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.22);
+}
+.done__milestone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.done__ring-label {
+  max-width: 24ch;
+  font-size: 14px;
+  color: var(--text-dim);
+  text-wrap: balance;
+}
+.more-button {
+  margin-top: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-weight: 600;
+  font-size: 16px;
+  transition: background-color var(--dur-fast) ease;
+}
+.more-button:hover {
+  background: rgb(255 255 255 / 0.15);
+}
+
+/* A progress ring built from two circles; the arc length comes from stroke-dasharray (static, never animated). */
+.ring {
+  position: relative;
+  width: var(--ring-size, 120px);
+  height: var(--ring-size, 120px);
+  flex: none;
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-linecap: round;
+}
+.ring__track {
+  stroke: rgb(255 255 255 / 0.14);
+}
+.ring__value {
+  stroke: var(--ring-color, var(--accent));
+}
+.ring__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  line-height: 1.1;
+}
+.ring__number {
+  font-family: var(--font-display);
+  font-size: calc(var(--ring-size, 120px) * 0.24);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ring__of {
+  font-size: calc(var(--ring-size, 120px) * 0.105);
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ level-up celebration */
+.celebrate {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-celebration);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  text-align: center;
+  overflow: hidden;
+  pointer-events: none; /* it dismisses itself; the player never has to tap */
+  background: radial-gradient(ellipse 90% 70% at 50% 40%, rgb(18 16 27 / 0.62), rgb(18 16 27 / 0.86));
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  color: #fff;
+}
+.celebrate__card {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  max-width: 420px;
+}
+.celebrate__eyebrow {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.78);
+}
+.celebrate__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(40px, 11vw, 68px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.celebrate__line {
+  font-size: 18px;
+  color: rgb(255 255 255 / 0.82);
+  text-wrap: balance;
+}
+.celebrate__card {
+  position: relative;
+  z-index: 1;
+}
+/* Confetti bursts up from behind the title, then falls with gravity (transform and opacity only). */
+.confetti {
+  position: absolute;
+  top: 40%;
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: confetti-burst var(--t) linear var(--d) both;
+}
+@keyframes confetti-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.5);
+    animation-timing-function: cubic-bezier(0.12, 0.7, 0.3, 1);
+  }
+  6% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate3d(calc(var(--x) * 0.62), var(--up), 0) rotate(calc(var(--r) * 0.4)) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0.02, 0.85, 0.6);
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--x), var(--fall), 0) rotate(var(--r)) scale(1);
+  }
+}
+
+/* ------------------------------------------------------------------ sheet primitive */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sheet);
+  background: rgb(8 7 14 / 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.sheet-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-sheet) + 1);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+.sheet {
+  position: relative;
+  pointer-events: auto;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(92dvh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: color-mix(in srgb, var(--ink-800) 96%, transparent);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  box-shadow: 0 -24px 60px -20px rgb(0 0 0 / 0.55);
+  color: var(--text);
+  overflow: hidden;
+}
+/* A strip of the current card color along the top edge. */
+.sheet::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: var(--card, var(--accent));
+}
+@media (min-width: 700px) {
+  .sheet-wrap {
+    align-items: center;
+  }
+  .sheet {
+    border-radius: var(--radius-sheet);
+    border-bottom: 1px solid var(--line);
+    max-height: min(88dvh, 860px);
+  }
+}
+.col {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 780px) {
+  .sheet--wide {
+    max-width: 920px;
+  }
+  .sheet--wide .sheet__body {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-6);
+  }
+}
+.sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+.sheet__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 28px;
+  letter-spacing: -0.015em;
+}
+.sheet__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border-radius: 50%;
+  color: var(--text-dim);
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.sheet__close:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--text);
+}
+.sheet__close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sheet__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* ------------------------------------------------------------------ stats sheet content */
+.rings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+.ring-tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-3);
+  border-radius: 22px;
+  background: var(--ink-700);
+  text-align: center;
+}
+.ring-tile .ring {
+  --ring-size: 84px;
+}
+.ring-tile__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ring-tile__hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.25;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+.fact {
+  padding: var(--space-3) var(--space-3);
+  border-radius: 18px;
+  background: var(--ink-700);
+}
+.fact__value {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.fact__label {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: var(--ink-700);
+}
+.panel__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.chip {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.panel__main {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.panel__sub {
+  font-size: 14px;
+  color: var(--text-dim);
+  text-wrap: pretty;
+}
+.milestone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.milestone .ring {
+  --ring-size: 72px;
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+}
+
+.rows {
+  display: grid;
+  border-radius: 20px;
+  background: var(--ink-700);
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  width: 100%;
+  transition: background-color var(--dur-fast) ease;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+button.row:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.row__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.row__title {
+  font-weight: 600;
+}
+.row__sub {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.row__chevron {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: var(--text-soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.18);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  transition: background-color var(--dur-base) ease;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+[aria-checked='true'] > .switch {
+  background: var(--accent);
+}
+[aria-checked='true'] > .switch::after {
+  transform: translateX(20px);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--text-soft);
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------------ credits */
+.credits {
+  display: grid;
+  gap: var(--space-4);
+}
+.credits h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.credits p {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.credits pre {
+  margin: 0;
+  padding: var(--space-3);
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--ink-950);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.credits details > summary {
+  cursor: pointer;
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  font-size: 14px;
+}
