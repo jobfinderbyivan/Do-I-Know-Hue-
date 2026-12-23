@@ -130,6 +130,68 @@ TypeScript everywhere, ESM. Web: Vite, React, `motion` (animation), self-hosted 
 
 Repository layout: `shared/` (pure logic, no DOM or Node APIs), `web/`, `server/`, `scripts/`, `data/`, `docs/`, `tests/`.
 
-## 9. Open items (to be filled in as the build proceeds)
+## 9. Server, API contract and Railway
 
-See `docs/REBUILD_PROMPT.md` for the full prompt and `docs/research/` for the evidence.
+Evidence labels: CITED = seen in the search results of this session (documentation pages on docs.railway.com were not individually opened); UNVERIFIED = remembered or inferred, the server builder must re-check it with a search before relying on it.
+
+**One Railway service** serves the built front end (`dist/web`) and the JSON API; **one Railway Postgres** database stores users. The same code runs locally against PGlite (WebAssembly Postgres) when `DATABASE_URL` is not set.
+
+- CITED: Railway reads `railway.json` or `railway.toml` from the repository and values in code override dashboard settings. Healthcheck: `deploy.healthcheckPath` and `deploy.healthcheckTimeout` (seconds); Railway waits for a 200 before switching traffic; if the app filters by hostname it must allow `healthcheck.railway.app`. The app must read `process.env.PORT` and bind `0.0.0.0`. Adding a Postgres service gives the app a `DATABASE_URL` variable (UNVERIFIED detail: it may need a reference variable such as `${{Postgres.DATABASE_URL}}` on the app service).
+- Ship a `Dockerfile` (multi-stage, Node 22, `npm ci`, `npm run build`, `npm start`; no hard-coded port) and a `railway.json` using the Dockerfile builder, `healthcheckPath: "/health"`, restart on failure. Do not rely on a default builder choice (UNVERIFIED which is current).
+- Migrations: plain SQL files in `server/migrations/NNN_name.sql`, applied at startup inside a transaction guarded by a `schema_migrations` table and a Postgres advisory lock (safe with overlapping deployments). Seeing "no `DATABASE_URL` in production" must stop the process with a clear message.
+- Environment variables: `PORT`, `DATABASE_URL` (required in production), `BADGE_SIGNING_KEY` (required in production; HMAC key; the user sets it in the Railway dashboard, never in chat or in git; generate a random one per boot in development), `NODE_ENV`, optional `STATIC_DIR`.
+
+### Data model (Postgres)
+
+`users(id uuid pk, username text, username_key text unique, secret_hash bytea, consent_at timestamptz, policy_version text, visible boolean, created_at, last_sync_at)`; `progress(user_id pk references users on delete cascade, deck_id text, rev int, started_on date, cards jsonb, stats jsonb, updated_at)`; `stats(user_id pk references users on delete cascade, deck_id text, deck_size int, out1 int, out2 int, out3 int, level int, level1_on date, level2_on date, level3_on date, memory_span_days int, month_proven boolean, answers int, correct int, day_streak int, longest_day_streak int, updated_at)`; `badges(serial text pk, user_id references users on delete cascade, style text, colors_memorized int, deck_size int, memory_span_days int, deck_name text, issued_at timestamptz, signature text)`. Leaderboard index on `(deck_id, out3 desc, out2 desc, out1 desc, user_id)` filtered to visible users.
+
+### Endpoints (all JSON unless noted; same origin, no cookies)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` | `{ok:true}`; checks the database. Used by the Railway healthcheck. |
+| `GET /api/username/available?name=` | `{available, normalized, reason?}` using `shared/username.ts`. |
+| `POST /api/join` | Body `{username, secret, consent:true, policyVersion, deckId}`. `secret` = 32 random bytes, base64url, generated on the device. Consent must be literally `true`. Stores `sha256(secret)`; 201, or 409 if the name is taken, 400 if invalid. |
+| `PUT /api/sync` | Header `Authorization: Bearer <secret>`. Body `{deckId, rev, today, startedOn, full:boolean, cards:{id:[streak,best,first,last,due,longestGap,wrong]}, stats:{answers,correct,dayStreak,longestDayStreak}}`. The server validates with `shared/validate.ts`, **recomputes** counts from card states (never trusts client totals), stores, and returns `{rev, counts, levels, issues, rank}`. Deltas merge into stored state; `full:true` replaces it. |
+| `GET /api/leaderboard?board=overall\|daily\|weekly\|monthly&limit=&offset=` | Entries `{rank, username, out1, out2, out3, level, memorySpanDays, dayStreak, accuracy}` for the current deck only, `deckSize`, `total`; with a valid bearer header also `me:{rank,...}`. Default sort deepest first (`out3`, `out2`, `out1`, then earlier `updated_at`, then username). |
+| `GET /api/me` / `PATCH /api/me {visible}` / `DELETE /api/me` | Profile; withdraw or restore consent (hides or shows the user on boards); **hard delete** of the user and every row about them (cascade), returns 204. |
+| `POST /api/badge` | Bearer. Body `{style, displayName?}`. Only if the server-recomputed state has Level 3: issues serial `HUE-XXXX-XXXX` and an HMAC-SHA256 signature over `serial|userId|colors|span|deckId|issuedAt`. Otherwise 403. |
+| `GET /verify/:serial` (HTML) and `GET /api/verify/:serial` | Public certificate check: recomputes the signature, shows the honest fields. Never shows the secret hash or user id. |
+
+- The server reads `dist/web/deck.json` at startup for the active `deckId`, `size` and the set of valid card ids. A different `deckId` in a request is rejected with a clear code; boards show only the active deck.
+- Integrity: plausibility checking only (see `shared/validate.ts` header). Honest limit: a determined cheater can forge any client-side game; the server prevents impossible histories and impossible speed, not forged play.
+- Abuse limits (`@fastify/rate-limit`, `trustProxy` on): join 5 per hour per client address, username check 30 per minute, sync 30 per minute per user, leaderboard 60 per minute. Client addresses are used by the limiter in memory only and are **never written to the database**; redact `authorization` in logs.
+- Security: `@fastify/helmet` with a strict Content-Security-Policy (self only; the app uses self-hosted fonts and inline-free scripts), body size limit 1 MiB, `zod` validation on every body and query, constant-time secret comparison.
+- Retention: data is kept until the user deletes it; say so on the join screen in one line.
+
+## 10. Visual and motion design (JUDGMENT unless marked)
+
+**Principle:** the color is the interface. Beauty comes from one large, true color, generous space, and motion that explains what happened. Everything else is quiet.
+
+- **Stage:** the whole viewport background is the card's color (true color, no filter over it), with a very soft radial lightening at the top and a 3% grain overlay for richness. Controls sit on frosted-glass pills (blur plus a 14% tint chosen from the card's luminance), so the stimulus color itself is never obscured. The stimulus is the unmodified color across at least 55% of the screen (accuracy matters in a color game).
+- **Type:** Fraunces (display; used for names and the badge) and Inter (interface), both variable, self-hosted via `@fontsource-variable`, Latin and Latin Extended subsets (names contain macrons and accents). No font requests to other hosts. Text color from `shared/oklab.ts` `bestTextColor` (at least 4.5:1).
+- **Layout (portrait phone first):** top strip with a hair-thin progress arc and one small icon (stats); centre empty except a one-time hint on the very first card; answer buttons in the bottom thumb zone, each at least 56 px tall, 12 px apart, names may wrap to two lines. Landscape and desktop: stimulus left, buttons right, same behavior.
+- **Correct feedback (total hold 750 ms, then auto-advance):** tapped pill fills solid and a check draws on (stroke, 280 ms); other pills fall to 25% opacity and sink 8 px; a ring ripples from the tapped pill outward (scale 0 to 2.2, opacity .5 to 0, 700 ms, ease-out); 12 small particles in tints of the card's own hue rise and fade (600 ms); the stage breathes (scale 1, 1.03, 1; spring stiffness 260, damping 18); optional haptic 12 ms.
+- **Incorrect feedback (hold 1,600 ms so the correct name can be read, then auto-advance):** tapped pill shakes (3 swings of 10 px, 320 ms), dims, and a cross draws on; the correct pill gains a pulsing 2 px outline and scales to 1.03; the other pills fade; a large caption "It is <name>" fades in over the stage; optional haptic pattern 20, 40, 20 ms.
+- **Never rely on color alone** for right or wrong: always an icon, a shape change, motion and a polite live-region announcement ("Correct" or "Not quite. It is <name>"). This matters for red-green color-vision deficiency, which is why feedback must not be red and green only.
+- **Advance:** the next color expands from the tapped pill's position as a circular reveal (clip-path, 450 ms, cubic-bezier(.2,.8,.2,1)); pills slide in with a 40 ms stagger. Animate only `transform`, `opacity` and `clip-path`. Target 60 frames per second on a mid-range phone.
+- **Reduced motion** (`prefers-reduced-motion`): no shake, ripple, particles or reveal; a 150 ms cross-fade; icons appear without drawing; hold times unchanged.
+- **Sound and haptics:** off by default, one toggle each in the stats sheet. iOS Safari does not support the Vibration API, so haptics are best effort on Android.
+- **First run:** no onboarding. First card appears at once; one faint hint line, "Tap the name of this color", disappears after the first answer.
+- **Session end:** the last color dissolves into a calm gradient; text "Done for today", how many colors return tomorrow, and the next milestone as a progress ring. One optional button "Learn 10 more" (extra new cards, a single tap, never required).
+- **Stats sheet (one tap):** three rings (Daily clear, Weekly clear, Monthly clear) as counts out of `deckSize`, day streak, accuracy, the next milestone, an honest estimate of days to Level 3 labelled as an estimate, then rows for Leaderboard, Badge (locked preview showing how far you are until Level 3), Credits, Sound, Haptics.
+- **Level-up moments:** Level 1, 2 and 3 each get a short full-screen celebration (confetti in the deck's own colors, 2.5 s, auto-dismiss, no tap needed).
+- **Leaderboard sheet:** three segmented tabs (Overall default, Weekly, Monthly) plus Daily; pinned "You" row; join step appears only when needed (username with live availability, one consent toggle with a one-line explanation of what is shared and how to delete it, one button).
+- **Badge studio** (unlocks at Level 3, preview before): a swipeable carousel of six styles with the user's real numbers on each: **Classic** (ivory, ink and a seal; Fraunces; "for the traditionalist"), **Neon** (night gradient glow; "for the night owl"), **Regal** (deep jewel tones and gold foil; "for the connoisseur"), **Playful** (confetti blobs and rounded type; "for the joyful"), **Minimal** (one color field, thin type; "for the purist"), **Retro** (70s stripes, warm palette; "for the nostalgic"). Content on every style: title, colors memorized, memory span in days, deck name, date earned, display name, and certificate serial with a QR code **only** when verified by the server; otherwise the line "Self-reported" in place of "Certified". Export PNG 1080 by 1080 and 1200 by 630 via canvas, Web Share API with download fallback, alt text included.
+- **Accessibility:** WCAG 2.2 level AA for everything except the stimulus color itself; full keyboard support (1 to 4 answer, Escape closes sheets); focus rings; screen-reader labels on every control; honest note that a color-naming game cannot be fully equalised for color-vision deficiency, with an optional Settings toggle to show a lightness hint.
+- **Performance budget:** initial JavaScript at most 180 KB gzip, deck 53 KB gzip, first contentful paint under 1.5 s on a mid-range phone over fast 3G is a goal, not a measured claim until measured.
+- **PWA:** web app manifest, icons, and a small hand-written service worker (cache-first for hashed assets, stale-while-revalidate for `deck.json`, network only for `/api`), so play works offline.
+
+## 11. Verification the build must run itself
+
+Typecheck and unit tests; a Playwright suite that (a) plays 10 cards counting input events and asserts exactly 10 taps and zero before the first card, (b) asserts correct and incorrect animation classes or attributes appear before the next card, (c) fast-forwards the clock to check scheduling on the real UI, (d) exercises join, sync and leaderboard against the real server with PGlite; screenshots at 390 by 844, 820 by 1180 and 1440 by 900, which the builder looks at and fixes; and an independent adversarial review. Report only what was actually run.
+
+## 12. Open items
+
+- Registry import is the final step and needs the user's network approval on their computer (section 4).
+- `docs/REBUILD_PROMPT.md` is the reusable prompt distilled from this document.
