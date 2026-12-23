@@ -36,6 +36,8 @@ export interface ExportFlowResult {
   images: ExportedImage[];
   certified: boolean;
   serial: string | null;
+  /** The full check-page address that the badge's QR code carries, or null for a self-reported badge. */
+  verifyUrl: string | null;
   /** One sentence for the player about what the badge says and why. */
   note: string;
   noteTone: 'good' | 'warn';
@@ -43,10 +45,18 @@ export interface ExportFlowResult {
   outcome: DeliverOutcome;
 }
 
-/** The public check page for a certificate (DECISIONS.md section 9: GET /verify/:serial). No double slash, serial encoded. */
-export function verifyUrlFor(origin: string, serial: string): string {
-  return `${origin.replace(/\/+$/, '')}/verify/${encodeURIComponent(serial)}`;
+/**
+ * The public check page for a certificate (DECISIONS.md section 9: GET /verify/:serial). No double slash, serial encoded.
+ * `verifyPath` is what the server answered (`/verify/HUE-XXXX-XXXX`); it is joined to the origin the player sees in the
+ * address bar, because the server may sit behind a proxy and not know its own public name.
+ */
+export function verifyUrlFor(origin: string, serial: string, verifyPath?: string | null): string {
+  const path = verifyPath && verifyPath.startsWith('/verify/') ? verifyPath : `/verify/${encodeURIComponent(serial)}`;
+  return `${origin.replace(/\/+$/, '')}${path}`;
 }
+
+/** 400 answers about the NAME on the badge: the player can fix them, so they are shown, not hidden behind "Self-reported". */
+const NAME_PROBLEM_CODES = new Set(['bad-display-name', 'display-name-taken']);
 
 /** Plain-English explanation for each way the certificate request can fail. */
 export function certificateFallbackNote(e: unknown): string {
@@ -70,6 +80,7 @@ export function certificateFallbackNote(e: unknown): string {
 
 export async function runBadgeExport(a: ExportFlowArgs): Promise<ExportFlowResult> {
   let serial: string | null = null;
+  let verifyPath: string | null = null;
   let note: string;
   let noteTone: 'good' | 'warn' = 'warn';
   if (a.secret === null) {
@@ -78,18 +89,21 @@ export async function runBadgeExport(a: ExportFlowArgs): Promise<ExportFlowResul
     try {
       const cert = await a.api.issueBadge(a.secret, { style: a.style, displayName: a.displayName.trim() || undefined });
       serial = cert.serial;
+      verifyPath = cert.verifyPath;
       note = `Certificate ${cert.serial} issued. Anyone can check it with the code on the badge.`;
       noteTone = 'good';
     } catch (e) {
+      // A name the server refuses is the player's to fix (the certificate prints it publicly): stop and say so.
+      if (e instanceof ApiError && e.kind === 'invalid' && e.code !== null && NAME_PROBLEM_CODES.has(e.code)) throw e;
       note = certificateFallbackNote(e);
     }
   }
 
   const data = buildBadgeData(a.progress, a.deck, { displayName: a.displayName, verified: serial !== null, serial });
-  const verifyUrl = serial ? verifyUrlFor(a.origin, serial) : null;
+  const verifyUrl = serial ? verifyUrlFor(a.origin, serial, verifyPath) : null;
   const rendered = await renderBadgePngs({ style: a.style, data, swatches: a.swatches, verifyUrl }, a.raster, a.fontCss);
   a.onImages?.(rendered.images);
 
   const outcome = await shareOrDownload(toFiles(rendered.images), { title: data.title, text: `${data.title}: ${data.headline}` }, a.nav);
-  return { images: rendered.images, certified: serial !== null, serial, note, noteTone, fontsEmbedded: rendered.fontsEmbedded, outcome };
+  return { images: rendered.images, certified: serial !== null, serial, verifyUrl, note, noteTone, fontsEmbedded: rendered.fontsEmbedded, outcome };
 }

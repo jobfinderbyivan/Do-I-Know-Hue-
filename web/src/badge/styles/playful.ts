@@ -157,11 +157,11 @@ export function renderPlayful(v: BadgeView, f: Frame): StylePart {
     out.push(squiggle(476, 526, Math.min(480, nm.text.length * nm.size * 0.5)));
     out.push(`</g>`);
     out.push(face(1006, 150, 80));
-    if (v.certified && v.verifyUrl) out.push(`<rect x="916" y="290" width="180" height="190" rx="26" fill="${INK}" transform="translate(6 7)"/><rect x="916" y="290" width="180" height="190" rx="26" fill="#FFFFFF" stroke="${INK}" stroke-width="5"/>`);
-    const vb = verifyBlock(v, 1006, v.certified && v.verifyUrl ? 306 : 340, 120, 'middle', theme);
+    if (v.certified && v.verifyUrl) out.push(`<rect x="892" y="244" width="228" height="262" rx="26" fill="${INK}" transform="translate(6 7)"/><rect x="892" y="244" width="228" height="262" rx="26" fill="#FFFFFF" stroke="${INK}" stroke-width="5"/>`);
+    const vb = verifyBlock(v, 1006, v.certified && v.verifyUrl ? 258 : 340, 148, 'middle', theme);
     out.push(vb.svg);
   } else {
-    out.push(`<g transform="rotate(-2 540 540)"><rect x="96" y="204" width="888" height="680" rx="72" fill="${INK}" transform="translate(16 18)"/><rect x="96" y="204" width="888" height="680" rx="72" fill="#FFFFFF" stroke="${INK}" stroke-width="9"/>`);
+    out.push(`<g transform="rotate(-2 540 540) translate(0 ${v.certified && v.verifyUrl ? -34 : 0})"><rect x="96" y="204" width="888" height="680" rx="72" fill="${INK}" transform="translate(16 18)"/><rect x="96" y="204" width="888" height="680" rx="72" fill="#FFFFFF" stroke="${INK}" stroke-width="9"/>`);
     const a = fit(t1, 780, 112, EM.displayBold, 50);
     const b = fit(t2, 780, 100, EM.displayBold, 50);
     out.push(sticker(a.text, { x: 540, y: 360, size: a.size, fill: PINK }));
@@ -175,8 +175,8 @@ export function renderPlayful(v: BadgeView, f: Frame): StylePart {
     out.push(text(head.text, { x: 540, y: 838, size: head.size, fill: INK, weight: 700, anchor: 'middle', opacity: 0.8 }));
     out.push(`</g>`);
     out.push(face(910, 166, 84));
-    if (v.certified && v.verifyUrl) out.push(`<rect x="${W / 2 - 112}" y="900" width="224" height="160" rx="26" fill="#FFFFFF" stroke="${INK}" stroke-width="5"/>`);
-    const vb = verifyBlock(v, W / 2, v.certified && v.verifyUrl ? 910 : 946, 100, 'middle', theme);
+    if (v.certified && v.verifyUrl) out.push(`<rect x="${W / 2 - 124}" y="862" width="248" height="206" rx="26" fill="#FFFFFF" stroke="${INK}" stroke-width="5"/>`);
+    const vb = verifyBlock(v, W / 2, v.certified && v.verifyUrl ? 874 : 946, 136, 'middle', theme);
     out.push(vb.svg);
   }
   return { defs: '', body: out.join('') };

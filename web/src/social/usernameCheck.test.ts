@@ -12,8 +12,8 @@ function deferred<T>(): { promise: Promise<T>; resolve: (v: T) => void; reject: 
   });
   return { promise, resolve, reject };
 }
-const free = (name: string): UsernameAvailability => ({ available: true, normalized: name, reason: null });
-const takenAns = (name: string): UsernameAvailability => ({ available: false, normalized: name, reason: 'taken' });
+const free = (name: string): UsernameAvailability => ({ available: true, normalized: name, reason: null, message: null });
+const takenAns = (name: string): UsernameAvailability => ({ available: false, normalized: name, reason: 'taken', message: null });
 
 describe('username checker', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -56,8 +56,10 @@ describe('username checker', () => {
 
   it('maps the server answer: taken, reserved and unknown reasons', async () => {
     expect(statusFromAvailability('anna', takenAns('anna'))).toMatchObject({ kind: 'taken' });
-    expect(statusFromAvailability('root', { available: false, normalized: 'root', reason: 'reserved' })).toMatchObject({ kind: 'reserved' });
-    expect(statusFromAvailability('x', { available: false, normalized: 'x', reason: 'weird-new-reason' })).toEqual({ kind: 'invalid', message: 'weird-new-reason' });
+    expect(statusFromAvailability('root', { available: false, normalized: 'root', reason: 'reserved', message: 'That name is reserved.' })).toMatchObject({ kind: 'reserved', message: 'That name is reserved.' });
+    // The server's own sentence is shown; a bare machine reason never is.
+    expect(statusFromAvailability('x', { available: false, normalized: 'x', reason: 'weird-new-reason', message: null })).toEqual({ kind: 'invalid', message: 'That name cannot be used.' });
+    expect(statusFromAvailability('x', { available: false, normalized: 'x', reason: 'blocked', message: 'Please choose a different name.' })).toEqual({ kind: 'invalid', message: 'Please choose a different name.' });
   });
 
   it('ignores an answer that arrives out of order (race)', async () => {

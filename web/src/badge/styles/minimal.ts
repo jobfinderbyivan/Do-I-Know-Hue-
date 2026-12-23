@@ -73,7 +73,7 @@ export function renderMinimal(v: BadgeView, f: Frame): StylePart {
     out.push(text(dk.text, { x: x0, y: 404, size: dk.size, fill: fg, weight: 300 }));
     const nm = fit(v.name, 560, 38, EM.ui, 20);
     out.push(text(nm.text, { x: m, y: H - 60, size: nm.size, fill: fg, weight: 300 }));
-    const vb = verifyBlock(v, W - m, v.certified && v.verifyUrl ? 452 : 500, 96, 'end', theme);
+    const vb = verifyBlock(v, W - m, v.certified && v.verifyUrl ? 424 : 500, 136, 'end', theme);
     out.push(vb.svg);
   } else {
     const y0 = 740;
@@ -87,7 +87,7 @@ export function renderMinimal(v: BadgeView, f: Frame): StylePart {
     out.push(text(dk.text, { x: m + 88, y: y0 + 160, size: dk.size, fill: fg, weight: 300 }));
     const nm = fit(v.name, 560, 52, EM.ui, 24);
     out.push(text(nm.text, { x: m, y: H - 84, size: nm.size, fill: fg, weight: 300 }));
-    const vb = verifyBlock(v, W - m, v.certified && v.verifyUrl ? H - 250 : H - 128, 120, 'end', theme);
+    const vb = verifyBlock(v, W - m, v.certified && v.verifyUrl ? H - 312 : H - 128, 150, 'end', theme);
     out.push(vb.svg);
   }
   return { defs: '', body: out.join('') };

@@ -89,7 +89,7 @@ export function renderNeon(v: BadgeView, f: Frame): StylePart {
   out.push(text(v.count, { x: left, y: numY + 5, size: numSize.size, fill: 'none', weight: 900, anchor, stroke: PINK, sw: 5, opacity: 0.85, attrs: `filter="url(#${g})"` }));
   out.push(text(v.count, { x: left, y: numY, size: numSize.size, fill: '#12062E', weight: 900, anchor, stroke: CYAN, sw: 5, attrs: `filter="url(#${gs})"` }));
   const head = fit(v.headline.toUpperCase(), wide ? 560 : 860, wide ? 14 : 20, EM.uiCaps, 11, 3);
-  out.push(text(head.text, { x: left, y: wide ? 398 : 556, size: head.size, fill: WHITE, weight: 600, anchor, ls: 3, opacity: 0.92 }));
+  out.push(text(head.text, { x: left, y: wide ? 398 : 578, size: head.size, fill: WHITE, weight: 600, anchor, ls: 3, opacity: 0.92 }));
 
   // Info pills (dark plates keep the text legible over the grid).
   const pill = (x: number, y: number, w: number, h: number, label: string, value: string, hue: string): string => {
@@ -124,7 +124,7 @@ export function renderNeon(v: BadgeView, f: Frame): StylePart {
     out.push(pill(946, 206, 200, 70, 'EARNED', (v.date ?? 'NOT YET').toUpperCase(), VIOLET));
     const dk = fit(v.deck, 330, 15, EM.ui, 11);
     out.push(text(dk.text, { x: 84, y: 580, size: dk.size, fill: WHITE, weight: 500, opacity: 0.85, ls: 0.5 }));
-    const vb = verifyBlock(v, W - 84, v.certified && v.verifyUrl ? 468 : 500, 92, 'end', theme);
+    const vb = verifyBlock(v, W - 76, v.certified && v.verifyUrl ? 408 : 500, 134, 'end', theme);
     out.push(vb.svg);
   } else {
     out.push(text(nm.text, { x: W / 2, y: 806, size: nm.size, fill: WHITE, weight: 700, anchor: 'middle', ls: 0.5 }));
@@ -133,7 +133,7 @@ export function renderNeon(v: BadgeView, f: Frame): StylePart {
     out.push(pill(432, 862, 300, 80, 'EARNED', (v.date ?? 'NOT YET').toUpperCase(), VIOLET));
     const dk = fit(v.deck, 560, 18, EM.ui, 12);
     out.push(text(dk.text, { x: 112, y: 986, size: dk.size, fill: WHITE, weight: 500, opacity: 0.85, ls: 0.5 }));
-    const vb = verifyBlock(v, W - 112, v.certified && v.verifyUrl ? 850 : 878, 100, 'end', theme);
+    const vb = verifyBlock(v, W - 100, v.certified && v.verifyUrl ? 818 : 878, 150, 'end', theme);
     out.push(vb.svg);
   }
   return { defs, body: out.join('') };

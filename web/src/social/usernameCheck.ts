@@ -38,18 +38,16 @@ export interface UsernameChecker {
   dispose(): void;
 }
 
-/** Maps the server's `{available, reason}` to a state. Unknown reasons are shown verbatim, never swallowed. */
+/**
+ * Maps the server's `{available, reason, message}` to a state. The server sends the machine reason ('taken', 'reserved',
+ * 'blocked', 'too-short', ...) and a player-facing sentence; the sentence is shown, never the bare reason.
+ */
 export function statusFromAvailability(name: string, a: UsernameAvailability): NameStatus {
   if (a.available) return { kind: 'available', name: a.normalized || name };
   const reason = (a.reason ?? '').toLowerCase();
-  if (reason.includes('reserved')) return { kind: 'reserved', message: 'That name is reserved.' };
-  if (reason === '' || reason.includes('taken') || reason.includes('exist') || reason.includes('in use')) {
-    return { kind: 'taken', name, message: 'That name is already taken.' };
-  }
-  if (reason.includes('block') || reason.includes('profan') || reason.includes('invalid')) {
-    return { kind: 'invalid', message: 'Please choose a different name.' };
-  }
-  return { kind: 'invalid', message: a.reason ?? 'That name cannot be used.' };
+  if (reason === 'reserved') return { kind: 'reserved', message: a.message ?? 'That name is reserved.' };
+  if (reason === '' || reason === 'taken') return { kind: 'taken', name, message: a.message ?? 'That name is already taken.' };
+  return { kind: 'invalid', message: a.message ?? 'That name cannot be used.' };
 }
 
 export function createUsernameChecker(check: CheckFn, debounceMs = DEFAULT_DEBOUNCE_MS): UsernameChecker {

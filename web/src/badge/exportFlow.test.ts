@@ -29,7 +29,7 @@ function args(over: Partial<ExportFlowArgs> & { svgs: string[] }): ExportFlowArg
     secret: 'S3CRET',
     origin: 'https://hue.example.app/',
     swatches: [],
-    api: { issueBadge: vi.fn(async () => ({ serial: 'HUE-AAAA-BBBB', signature: 'sig', issuedAt: null })) },
+    api: { issueBadge: vi.fn(async () => ({ serial: 'HUE-AAAA-BBBB', issuedAt: null, displayName: null, verifyPath: '/verify/HUE-AAAA-BBBB' })) },
     raster: env(svgs),
     fontCss: '',
     nav: {},
@@ -83,6 +83,28 @@ describe('export flow', () => {
     expect(res.certified).toBe(false);
     expect(res.note).toMatch(/could not be reached/i);
     expect(svgs.every((s) => s.includes('>Self-reported<'))).toBe(true);
+  });
+
+  it('a name the server refuses for the certificate (400 bad-display-name or display-name-taken) STOPS the export with the server\'s sentence instead of degrading to Self-reported', async () => {
+    for (const code of ['bad-display-name', 'display-name-taken']) {
+      const svgs: string[] = [];
+      const err = new ApiError('invalid', 'Use only letters, digits, underscore and hyphen.', { status: 400, code });
+      await expect(runBadgeExport(args({ svgs, api: { issueBadge: vi.fn(async () => Promise.reject(err)) } })), code).rejects.toBe(err);
+      expect(svgs, 'nothing was rendered').toEqual([]);
+    }
+    // any other 400 still degrades (the player cannot fix it)
+    const svgs: string[] = [];
+    const res = await runBadgeExport(args({ svgs, api: { issueBadge: vi.fn(async () => Promise.reject(new ApiError('invalid', 'x', { status: 400, code: 'bad-request' }))) } }));
+    expect(res.certified).toBe(false);
+  });
+
+  it('uses the verify path the server answered (joined to the address bar origin) for the QR and reports it', async () => {
+    const svgs: string[] = [];
+    const a = args({ svgs, api: { issueBadge: vi.fn(async () => ({ serial: 'HUE-AAAA-BBBB', issuedAt: null, displayName: 'Ada', verifyPath: '/verify/HUE-AAAA-BBBB' })) } });
+    const res = await runBadgeExport(a);
+    expect(res.verifyUrl).toBe('https://hue.example.app/verify/HUE-AAAA-BBBB');
+    expect(svgs.every((s) => s.includes('hue.example.app/verify'))).toBe(true);
+    expect(verifyUrlFor('https://x.test', 'S', '/not-the-verify-route')).toBe('https://x.test/verify/S');
   });
 
   it('a rejected secret (401) is explained too', () => {

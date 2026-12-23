@@ -70,10 +70,24 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
       );
     } catch (err) {
       const unique = isUniqueViolation(err);
-      if (unique?.constraint?.includes('secret_hash')) {
-        throw new HttpError(409, 'secret-in-use', 'That secret is already in use. Generate a new random secret.');
+      if (unique) {
+        // A device that never saw the answer to its join (the network dropped after the server stored it) asks again with the
+        // SAME name and the SAME secret. That is the same player, not a clash: answer as for a new join and change nothing
+        // (the original consent time and policy version stay). A different secret on a taken name, or the same secret on a
+        // different name, are real conflicts.
+        const mine = await db.query<{ username: string; visible: boolean; consent_at: Date; policy_version: string }>(
+          'select username, visible, consent_at, policy_version from users where username_key = $1 and secret_hash = $2',
+          [check.key, hashSecret(body.secret)],
+        );
+        const again = mine.rows[0];
+        if (again) {
+          return { username: again.username, visible: again.visible, joinedAt: new Date(again.consent_at).toISOString(), policyVersion: again.policy_version, deckId: ctx.deck.deckId };
+        }
+        if (unique.constraint?.includes('secret_hash')) {
+          throw new HttpError(409, 'secret-in-use', 'That secret is already in use. Generate a new random secret.');
+        }
+        throw new HttpError(409, 'username-taken', 'That name is already taken.');
       }
-      if (unique) throw new HttpError(409, 'username-taken', 'That name is already taken.');
       throw err;
     }
     reply.code(201);

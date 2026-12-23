@@ -3,6 +3,9 @@
  * no external fonts or images. Its only style is an inline <style> block, allowed by a per-response Content-Security-
  * Policy that names the block's sha256 hash instead of 'unsafe-inline'.
  *
+ * The date is the day the SERVER issued the certificate ("Certificate issued"), not "Date earned": the server only knows when it
+ * first saw the Level 3 snapshot, while the earned date printed on the badge image comes from the player's own device history.
+ *
  * WORDING follows shared/badge.ts: the title is TITLE_CERTIFIED, the claim is "every color recalled correctly five
  * times in a row", the memory span is explained with MEMORY_SPAN_EXPLAINER, and the word "official" never appears
  * (section 4: the provisional deck is a community-curated list, and the registry here is a plain list).
@@ -82,7 +85,7 @@ export function renderValidPage(c: VerifiedCertificate): string {
 <dt>Colors memorized</dt><dd>${escapeHtml(formatCount(c.colorsMemorized))} of ${escapeHtml(formatCount(c.deckSize))}, each recalled correctly five times in a row</dd>
 <dt>Memory span</dt><dd>${escapeHtml(days)}</dd>
 <dt>Deck</dt><dd>${escapeHtml(c.deckName)}</dd>
-<dt>Date earned</dt><dd>${escapeHtml(c.issuedAt.toISOString().slice(0, 10))}</dd>
+<dt>Certificate issued</dt><dd>${escapeHtml(c.issuedAt.toISOString().slice(0, 10))}</dd>
 </dl>
 <p class="note">${escapeHtml(MEMORY_SPAN_EXPLAINER)}</p>
 <p class="note">${escapeHtml(REGISTRY_NOTE)}</p>`,

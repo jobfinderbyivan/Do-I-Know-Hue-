@@ -73,43 +73,44 @@ export function installFakeApi(opts: FakeApiOptions = {}): FakeApiHandle {
       case 'GET /api/username/available': {
         const name = url.searchParams.get('name') ?? '';
         const isTaken = taken.has(name.toLowerCase());
-        return json(200, { available: !isTaken, normalized: name, reason: isTaken ? 'taken' : undefined });
+        return json(200, isTaken ? { available: false, normalized: name, reason: 'taken', message: 'That name is already taken.' } : { available: true, normalized: name });
       }
       case 'POST /api/join': {
         const name = String(body.username ?? '');
-        if (taken.has(name.toLowerCase())) return json(409, { error: 'username-taken' });
+        if (taken.has(name.toLowerCase())) return json(409, { code: 'username-taken', message: 'That name is already taken.' });
         users.set(String(body.secret), { username: name, visible: true });
         taken.add(name.toLowerCase());
-        return json(201, { username: name });
+        return json(201, { username: name, visible: true, joinedAt: new Date().toISOString(), policyVersion: String(body.policyVersion ?? ''), deckId: String(body.deckId ?? '') });
       }
       case 'PUT /api/sync':
-        if (!me) return json(401, { error: 'unauthorized' });
-        return json(200, { rev: body.rev, counts: {}, levels: {}, issues: [], rank: 17 });
+        if (!me) return json(401, { code: 'unauthorized', message: 'Missing or unknown secret.' });
+        return json(200, { rev: body.rev, counts: { deckSize: 4447, introduced: 0, out1: 0, out2: 0, out3: 0, best1: 0, best3: 0, best5: 0, memorySpanDays: 0 }, levels: { level: 0, level1: false, level2: false, level3: false, monthProven: false, level1On: null, level2On: null, level3On: null }, issues: [], rank: 17, total: 40 });
       case 'GET /api/leaderboard': {
-        if (opts.boardError) return json(500, { error: 'boom' });
+        if (opts.boardError) return json(500, { code: 'internal', message: 'Something went wrong on the server.' });
         const limit = Number(url.searchParams.get('limit') ?? 25);
         const offset = Number(url.searchParams.get('offset') ?? 0);
         const all = opts.emptyBoard ? [] : board(url.searchParams.get('board') ?? 'overall').slice(0, opts.rows ?? 40);
         const youRank = Math.min(17, all.length + 1);
         const youRow = me ? { ...(all[Math.min(16, all.length - 1)] ?? all[0]), rank: youRank, username: me.username, level: 2, memorySpanDays: 16, dayStreak: 12, accuracy: 0.91 } : null;
-        return json(200, { entries: all.slice(offset, offset + limit), deckSize: 4447, total: all.length, me: me && me.visible && !opts.emptyBoard ? youRow : null });
+        const meBody = !me ? {} : me.visible && !opts.emptyBoard ? { me: youRow } : { me: { username: me.username, rank: null, visible: me.visible, onBoard: false } };
+        return json(200, { board: url.searchParams.get('board') ?? 'overall', deckId: 'sandbox', deckSize: 4447, total: all.length, limit, offset, entries: all.slice(offset, offset + limit), ...meBody });
       }
       case 'GET /api/me':
-        return me ? json(200, { username: me.username, visible: me.visible }) : json(401, { error: 'unauthorized' });
+        return me ? json(200, { username: me.username, visible: me.visible }) : json(401, { code: 'unauthorized', message: 'Missing or unknown secret.' });
       case 'PATCH /api/me':
-        if (!me) return json(401, { error: 'unauthorized' });
+        if (!me) return json(401, { code: 'unauthorized', message: 'Missing or unknown secret.' });
         me.visible = body.visible === true;
         return json(200, { username: me.username, visible: me.visible });
       case 'DELETE /api/me':
-        if (!me || !auth) return json(401, { error: 'unauthorized' });
+        if (!me || !auth) return json(401, { code: 'unauthorized', message: 'Missing or unknown secret.' });
         users.delete(auth);
         return json(204, null);
       case 'POST /api/badge':
-        if (!me) return json(401, { error: 'unauthorized' });
-        if (opts.badgeEligible === false) return json(403, { error: 'not-eligible' });
-        return json(200, { serial: 'HUE-7K3Q-M9XD', signature: 'deadbeef', issuedAt: new Date().toISOString() });
+        if (!me) return json(401, { code: 'unauthorized', message: 'Missing or unknown secret.' });
+        if (opts.badgeEligible === false) return json(403, { code: 'level-3-required', message: 'A certificate needs every color recalled correctly five times in a row (Level 3), as the server counts it.' });
+        return json(201, { serial: 'HUE-7K3Q-M9XD', style: String(body.style ?? 'classic'), title: 'Certified Color Knower', displayName: me.username, issuedAt: new Date().toISOString(), verifyPath: '/verify/HUE-7K3Q-M9XD' });
       default:
-        return json(404, { error: 'not-found' });
+        return json(404, { code: 'not-found', message: 'Not found.' });
     }
   }) as typeof fetch;
 

@@ -84,7 +84,7 @@ export function renderRetro(v: BadgeView, f: Frame): StylePart {
     const dk = fit(v.deck.toUpperCase(), 400, 13, EM.uiCaps, 10, 2);
     out.push(text(dk.text, { x, y: 508, size: dk.size, fill: BROWN, weight: 600, ls: 2, opacity: 0.75 }));
     if (v.monthProven) out.push(text('MONTH-PROVEN', { x, y: 536, size: 14, fill: RUST, weight: 800, ls: 5 }));
-    out.push(verifyBlock(v, W - 70, v.certified && v.verifyUrl ? 404 : 470, 100, 'end', theme).svg);
+    out.push(verifyBlock(v, W - 62, v.certified && v.verifyUrl ? 384 : 470, 132, 'end', theme).svg);
   } else {
     // The number inside the arch, placed so its corners stay inside the inner circle.
     const num = fit(v.count, inner * 1.62, 124, 0.64, 40);
@@ -104,7 +104,7 @@ export function renderRetro(v: BadgeView, f: Frame): StylePart {
     const dk = fit(v.deck.toUpperCase(), 560, 15, EM.uiCaps, 11, 2);
     out.push(text(dk.text, { x: 96, y: yy + 172, size: dk.size, fill: BROWN, weight: 600, ls: 2, opacity: 0.75 }));
     if (v.monthProven) out.push(text('MONTH-PROVEN', { x: 96, y: yy + 196, size: 15, fill: RUST, weight: 800, ls: 4 }));
-    out.push(verifyBlock(v, W - 96, v.certified && v.verifyUrl ? yy + 22 : yy + 70, 112, 'end', theme).svg);
+    out.push(verifyBlock(v, W - 92, v.certified && v.verifyUrl ? yy + 4 : yy + 70, 144, 'end', theme).svg);
   }
   out.push(`</g>`);
   out.push(`<rect x="${inset}" y="${inset}" width="${W - 2 * inset}" height="${H - 2 * inset}" rx="${radius}" fill="none" stroke="${BROWN}" stroke-width="${wide ? 8 : 10}"/>`);

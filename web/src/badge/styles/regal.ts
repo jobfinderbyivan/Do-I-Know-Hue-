@@ -117,12 +117,12 @@ export function renderRegal(v: BadgeView, f: Frame): StylePart {
     out.push(text('AWARDED TO', { x: cx, y: 256, size: 13, fill: IVORY, weight: 600, anchor: 'middle', ls: 7, opacity: 0.8 }));
     const nm = fit(v.name, 560, 48, EM.display, 26);
     out.push(text(nm.text, { x: cx, y: 308, size: nm.size, fill: IVORY, family: FONT_DISPLAY, weight: 500, anchor: 'middle' }));
-    out.push(plate(cx - 250, 340, 240, 78, 'MEMORY SPAN', `${v.span} ${v.spanUnit}`));
-    out.push(plate(cx + 10, 340, 240, 78, 'EARNED', v.date ?? 'Not yet'));
+    out.push(plate(cx - 250, 332, 240, 78, 'MEMORY SPAN', `${v.span} ${v.spanUnit}`));
+    out.push(plate(cx + 10, 332, 240, 78, 'EARNED', v.date ?? 'Not yet'));
     const dk = fit(v.deck, 540, 17, EM.ui, 12);
     out.push(text(dk.text, { x: cx - 250, y: 462, size: dk.size, fill: IVORY, weight: 500, ls: 0.5, opacity: 0.85 }));
     out.push(gems(cx - 130, 522, 11, 34));
-    const vb = verifyBlock(v, W - 84, v.certified && v.verifyUrl ? 414 : 470, 88, 'end', theme);
+    const vb = verifyBlock(v, W - 92, v.certified && v.verifyUrl ? 418 : 470, 124, 'end', theme);
     out.push(vb.svg);
   } else {
     const wx = W / 2;
@@ -144,7 +144,7 @@ export function renderRegal(v: BadgeView, f: Frame): StylePart {
     const dk = fit(v.deck, 460, 19, EM.ui, 12);
     out.push(text(dk.text, { x: 112, y: 936, size: dk.size, fill: IVORY, weight: 500, ls: 0.5, opacity: 0.85 }));
     out.push(gems(wx - 150, 974, 10, 30));
-    const vb = verifyBlock(v, W - 150, v.certified && v.verifyUrl ? 906 : 930, 92, 'end', theme);
+    const vb = verifyBlock(v, W - 96, v.certified && v.verifyUrl ? 782 : 930, 154, 'end', theme);
     out.push(vb.svg);
   }
   return { defs, body: out.join('') };

@@ -53,10 +53,13 @@ describe('api client', () => {
     expect(e.issues).toEqual([{ code: 'too-fast', message: 'm', cardId: 'abc' }]);
   });
 
-  it('reads Retry-After (seconds, capped) and the error code in either body shape', async () => {
-    let api = createApi({ fetchImpl: async () => jsonResponse(429, { error: { code: 'slow-down', message: 'Slow down' } }, { 'retry-after': '30' }) });
+  it('reads Retry-After (seconds, capped, header first then retryAfterSeconds in the body) and the { code, message } error body', async () => {
+    let api = createApi({ fetchImpl: async () => jsonResponse(429, { code: 'slow-down', message: 'Slow down' }, { 'retry-after': '30' }) });
     let e = await kindOf(api.getMe('s'));
     expect(e).toMatchObject({ kind: 'rate-limited', retryAfterMs: 30_000, code: 'slow-down', message: 'Slow down' });
+    api = createApi({ fetchImpl: async () => jsonResponse(429, { code: 'rate-limited', message: 'Too many requests.', retryAfterSeconds: 61 }) });
+    e = await kindOf(api.getMe('s'));
+    expect(e).toMatchObject({ kind: 'rate-limited', retryAfterMs: 61_000, code: 'rate-limited' });
     api = createApi({ fetchImpl: async () => jsonResponse(409, { code: 'username-taken' }) });
     e = await kindOf(api.join({ username: 'a', secret: 'b', policyVersion: 'c', deckId: 'd' }));
     expect(e).toMatchObject({ kind: 'conflict', code: 'username-taken' });

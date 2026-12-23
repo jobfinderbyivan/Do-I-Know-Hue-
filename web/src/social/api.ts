@@ -14,6 +14,7 @@ import {
   ApiError,
   type BadgeCertificate,
   type BoardId,
+  type JoinResult,
   type LeaderboardEntry,
   type LeaderboardPage,
   type MeProfile,
@@ -47,58 +48,195 @@ type Json = Record<string, unknown>;
 function isRecord(v: unknown): v is Json {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
-const num = (v: unknown, fallback = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-function parseIssues(v: unknown): SyncIssue[] {
-  if (!Array.isArray(v)) return [];
+// ---------------------------------------------------------------------------------------------------------
+// RESPONSE PARSERS. One per endpoint, exported so server/src/contract.test.ts can run them on REAL server answers.
+//
+// Every parser takes an optional `problems` list. In the app it is omitted and a missing field falls back to a safe
+// default (the UI never crashes on a surprise). The contract test passes an array and asserts that it stays EMPTY: any
+// field this client reads that the server does not send, or sends with another type, is reported there, so the two
+// sides cannot drift apart quietly (docs/DECISIONS.md section 9 is the written contract; the server is the truth).
+// ---------------------------------------------------------------------------------------------------------
+
+export type Problems = string[];
+
+const typeOf = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+
+function num(v: unknown, path: string, problems?: Problems, fallback = 0): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  problems?.push(`${path}: expected a number, got ${typeOf(v)}`);
+  return fallback;
+}
+function numOrNull(v: unknown, path: string, problems?: Problems): number | null {
+  if (v === null) return null;
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  problems?.push(`${path}: expected a number or null, got ${typeOf(v)}`);
+  return null;
+}
+function strOf(v: unknown, path: string, problems?: Problems): string | null {
+  if (typeof v === 'string') return v;
+  problems?.push(`${path}: expected a string, got ${typeOf(v)}`);
+  return null;
+}
+/** A string the server may leave out or send as null. A value of any other type is still a problem. */
+function optStr(v: unknown, path: string, problems?: Problems): string | null {
+  if (v === undefined || v === null) return null;
+  return strOf(v, path, problems);
+}
+function bool(v: unknown, path: string, problems?: Problems, fallback = false): boolean {
+  if (typeof v === 'boolean') return v;
+  problems?.push(`${path}: expected a boolean, got ${typeOf(v)}`);
+  return fallback;
+}
+function rec(v: unknown, path: string, problems?: Problems): Json | null {
+  if (isRecord(v)) return v;
+  problems?.push(`${path}: expected an object, got ${typeOf(v)}`);
+  return null;
+}
+
+export function parseIssues(v: unknown, problems?: Problems, path = 'issues'): SyncIssue[] {
+  if (!Array.isArray(v)) {
+    if (v !== undefined) problems?.push(`${path}: expected an array, got ${typeOf(v)}`);
+    return [];
+  }
   const out: SyncIssue[] = [];
   for (const raw of v) {
     if (!isRecord(raw)) continue;
-    const code = str(raw.code);
+    // Server 422 issues are {code, message, cardId?}. A 400 lists {path, message} instead; those carry no code and are skipped.
+    const code = typeof raw.code === 'string' ? raw.code : null;
     if (code === null) continue;
-    const issue: SyncIssue = { code, message: str(raw.message) ?? code };
-    const cardId = str(raw.cardId);
-    if (cardId !== null) issue.cardId = cardId;
+    const issue: SyncIssue = { code, message: typeof raw.message === 'string' ? raw.message : code };
+    if (typeof raw.cardId === 'string') issue.cardId = raw.cardId;
     out.push(issue);
   }
   return out;
 }
 
-/** Reads `{code}`, `{error:'code'}` or `{error:{code,message}}` and `{message}`; the exact shape is the server's choice. */
-function readErrorBody(body: unknown): { code: string | null; message: string | null; issues: SyncIssue[]; rec: Json | null } {
-  if (!isRecord(body)) return { code: null, message: null, issues: [], rec: null };
-  const err = body.error;
-  const code = str(body.code) ?? (typeof err === 'string' ? err : isRecord(err) ? str(err.code) : null) ?? str(body.reason);
-  const message = str(body.message) ?? (isRecord(err) ? str(err.message) : null);
-  return { code, message, issues: parseIssues(body.issues), rec: body };
-}
-
-function parseEntry(v: unknown): LeaderboardEntry | null {
-  if (!isRecord(v) || typeof v.username !== 'string') return null;
+/**
+ * The server's error body is `{ code, message, ...extra }` (server/src/app.ts setErrorHandler): `code` is a stable machine word
+ * such as 'username-taken', 'deck-mismatch', 'implausible', 'rate-limited'; `issues` accompanies 'implausible' (422) and
+ * 'bad-request' (400); `retryAfterSeconds` accompanies 'rate-limited'; `rev` and `activeDeckId` may accompany a 409.
+ */
+export function parseErrorBody(body: unknown): { code: string | null; message: string | null; issues: SyncIssue[]; retryAfterSeconds: number | null; rec: Json | null } {
+  if (!isRecord(body)) return { code: null, message: null, issues: [], retryAfterSeconds: null, rec: null };
+  const secs = body.retryAfterSeconds;
   return {
-    rank: num(v.rank),
-    username: v.username,
-    out1: num(v.out1),
-    out2: num(v.out2),
-    out3: num(v.out3),
-    level: num(v.level),
-    memorySpanDays: num(v.memorySpanDays),
-    dayStreak: num(v.dayStreak),
-    accuracy: num(v.accuracy),
+    code: typeof body.code === 'string' ? body.code : null,
+    message: typeof body.message === 'string' ? body.message : null,
+    issues: parseIssues(body.issues),
+    retryAfterSeconds: typeof secs === 'number' && Number.isFinite(secs) && secs >= 0 ? secs : null,
+    rec: body,
   };
 }
 
-function retryAfterMs(res: Response): number | null {
+export function parseEntry(v: unknown, problems?: Problems, path = 'entry'): LeaderboardEntry | null {
+  if (!isRecord(v) || typeof v.username !== 'string') {
+    problems?.push(`${path}: expected an object with a username, got ${typeOf(v)}`);
+    return null;
+  }
+  return {
+    rank: num(v.rank, `${path}.rank`, problems),
+    username: v.username,
+    out1: num(v.out1, `${path}.out1`, problems),
+    out2: num(v.out2, `${path}.out2`, problems),
+    out3: num(v.out3, `${path}.out3`, problems),
+    level: num(v.level, `${path}.level`, problems),
+    memorySpanDays: num(v.memorySpanDays, `${path}.memorySpanDays`, problems),
+    dayStreak: num(v.dayStreak, `${path}.dayStreak`, problems),
+    accuracy: num(v.accuracy, `${path}.accuracy`, problems),
+  };
+}
+
+export function parseLeaderboard(json: unknown, problems?: Problems): LeaderboardPage {
+  const o = rec(json, 'leaderboard', problems) ?? {};
+  const rows = Array.isArray(o.entries) ? o.entries : (problems?.push(`entries: expected an array, got ${typeOf(o.entries)}`), []);
+  const entries = rows.map((r, i) => parseEntry(r, problems, `entries[${i}]`)).filter((e): e is LeaderboardEntry => e !== null);
+  const page: LeaderboardPage = {
+    entries,
+    deckSize: num(o.deckSize, 'deckSize', problems),
+    total: num(o.total, 'total', problems, entries.length),
+    me: null,
+    meStatus: 'absent',
+    meVisible: null,
+  };
+  if (o.me === undefined) return page; // no bearer, or a secret the server does not know
+  const me = rec(o.me, 'me', problems);
+  if (!me) return page;
+  // The server answers `{ username, rank: null, visible, onBoard: false }` when it knows the caller but there is no row.
+  if (me.onBoard === false || me.rank === null) {
+    page.meStatus = 'unranked';
+    page.meVisible = bool(me.visible, 'me.visible', problems, true);
+    return page;
+  }
+  page.me = parseEntry(me, problems, 'me');
+  page.meStatus = page.me ? 'ranked' : 'absent';
+  return page;
+}
+
+export function parseAvailability(json: unknown, name: string, problems?: Problems): UsernameAvailability {
+  const o = rec(json, 'availability', problems) ?? {};
+  const available = bool(o.available, 'available', problems);
+  return {
+    available,
+    normalized: strOf(o.normalized, 'normalized', problems) ?? name,
+    reason: available ? null : strOf(o.reason, 'reason', problems),
+    message: optStr(o.message, 'message', problems),
+  };
+}
+
+export function parseJoin(json: unknown, problems?: Problems): JoinResult {
+  const o = rec(json, 'join', problems) ?? {};
+  return { username: strOf(o.username, 'username', problems) ?? '', deckId: optStr(o.deckId, 'deckId', problems) };
+}
+
+export function parseSync(json: unknown, problems?: Problems): SyncResponse {
+  const o = rec(json, 'sync', problems) ?? {};
+  const counts = rec(o.counts, 'counts', problems) ?? {};
+  const levels = rec(o.levels, 'levels', problems) ?? {};
+  return {
+    rev: num(o.rev, 'rev', problems, -1),
+    issues: parseIssues(o.issues, problems),
+    counts: {
+      out1: num(counts.out1, 'counts.out1', problems),
+      out2: num(counts.out2, 'counts.out2', problems),
+      out3: num(counts.out3, 'counts.out3', problems),
+      introduced: num(counts.introduced, 'counts.introduced', problems),
+      deckSize: num(counts.deckSize, 'counts.deckSize', problems),
+    },
+    level: num(levels.level, 'levels.level', problems),
+    rank: numOrNull(o.rank, 'rank', problems),
+    raw: o,
+  };
+}
+
+export function parseMe(json: unknown, problems?: Problems): MeProfile {
+  const o = rec(json, 'me', problems) ?? {};
+  return { username: strOf(o.username, 'username', problems), visible: bool(o.visible, 'visible', problems, true) };
+}
+
+/** PATCH /api/me answers `{ username, visible }`. */
+export const parseVisibility = parseMe;
+
+export function parseBadge(json: unknown, problems?: Problems): BadgeCertificate {
+  const o = rec(json, 'badge', problems) ?? {};
+  return {
+    serial: strOf(o.serial, 'serial', problems) ?? '',
+    issuedAt: strOf(o.issuedAt, 'issuedAt', problems),
+    displayName: strOf(o.displayName, 'displayName', problems),
+    verifyPath: strOf(o.verifyPath, 'verifyPath', problems),
+  };
+}
+
+function retryAfterMs(res: Response, bodySeconds: number | null): number | null {
   const raw = res.headers.get('retry-after');
-  if (raw === null) return null;
-  const secs = Number(raw);
-  return Number.isFinite(secs) && secs >= 0 ? Math.min(secs, 3600) * 1000 : null;
+  const secs = raw === null ? Number.NaN : Number(raw);
+  if (Number.isFinite(secs) && secs >= 0) return Math.min(secs, 3600) * 1000;
+  return bodySeconds === null ? null : Math.min(bodySeconds, 3600) * 1000;
 }
 
 export interface SocialApi {
   checkUsername(name: string, signal?: AbortSignal): Promise<UsernameAvailability>;
-  join(args: { username: string; secret: string; policyVersion: string; deckId: string }): Promise<{ username: string | null }>;
+  join(args: { username: string; secret: string; policyVersion: string; deckId: string }): Promise<JoinResult>;
   sync(secret: string, body: SyncBody, opts?: { keepalive?: boolean; signal?: AbortSignal }): Promise<SyncResponse>;
   leaderboard(board: BoardId, args: { limit: number; offset: number; secret?: string | null; signal?: AbortSignal }): Promise<LeaderboardPage>;
   getMe(secret: string, signal?: AbortSignal): Promise<MeProfile>;
@@ -160,9 +298,9 @@ export function createApi(options: ApiOptions = {}): SocialApi {
       return { status: res.status, json };
     }
 
-    const e = readErrorBody(json);
+    const e = parseErrorBody(json);
     const status = res.status;
-    const extra = { status, code: e.code, issues: e.issues, body: e.rec, retryAfterMs: retryAfterMs(res) };
+    const extra = { status, code: e.code, issues: e.issues, body: e.rec, retryAfterMs: retryAfterMs(res, e.retryAfterSeconds) };
     if (status === 401) throw new ApiError('unauthorized', e.message ?? 'The leaderboard did not accept this device.', extra);
     if (status === 403) throw new ApiError('forbidden', e.message ?? 'Not allowed.', extra);
     if (status === 404) throw new ApiError('not-found', e.message ?? 'Not found.', extra);
@@ -176,37 +314,37 @@ export function createApi(options: ApiOptions = {}): SocialApi {
     async checkUsername(name, signal) {
       const { json } = await call(`/api/username/available?name=${encodeURIComponent(name)}`, { signal, timeoutMs: 6000 });
       if (!isRecord(json) || typeof json.available !== 'boolean') throw new ApiError('bad-response', 'Unexpected answer to the name check.');
-      return { available: json.available, normalized: str(json.normalized) ?? name, reason: str(json.reason) };
+      return parseAvailability(json, name);
     },
 
     async join({ username, secret, policyVersion, deckId }) {
       const { json } = await call('/api/join', { method: 'POST', body: { username, secret, consent: true, policyVersion, deckId } });
-      return { username: isRecord(json) ? (str(json.username) ?? null) : null };
+      return parseJoin(json);
     },
 
     async sync(secret, body, opts = {}) {
       const { json } = await call('/api/sync', { method: 'PUT', secret, body, keepalive: opts.keepalive, signal: opts.signal, timeoutMs: 20_000 });
       if (!isRecord(json) || typeof json.rev !== 'number') throw new ApiError('bad-response', 'Unexpected answer to the sync.');
-      return { rev: json.rev, issues: parseIssues(json.issues), raw: json };
+      return parseSync(json);
     },
 
     async leaderboard(board, { limit, offset, secret, signal }) {
       const q = `board=${board}&limit=${limit}&offset=${offset}`;
       const { json } = await call(`/api/leaderboard?${q}`, { secret, signal });
       if (!isRecord(json) || !Array.isArray(json.entries)) throw new ApiError('bad-response', 'Unexpected leaderboard answer.');
-      const entries = json.entries.map(parseEntry).filter((e): e is LeaderboardEntry => e !== null);
-      return { entries, deckSize: num(json.deckSize), total: num(json.total, entries.length), me: parseEntry(json.me) };
+      return parseLeaderboard(json);
     },
 
     async getMe(secret, signal) {
       const { json } = await call('/api/me', { secret, signal });
       if (!isRecord(json)) throw new ApiError('bad-response', 'Unexpected profile answer.');
-      return { username: str(json.username), visible: json.visible !== false };
+      return parseMe(json);
     },
 
     async setVisible(secret, visible) {
       const { json } = await call('/api/me', { method: 'PATCH', secret, body: { visible } });
-      return { username: isRecord(json) ? str(json.username) : null, visible: isRecord(json) && typeof json.visible === 'boolean' ? json.visible : visible };
+      const me = parseVisibility(json);
+      return { username: me.username, visible: isRecord(json) && typeof json.visible === 'boolean' ? me.visible : visible };
     },
 
     async deleteMe(secret) {
@@ -216,7 +354,7 @@ export function createApi(options: ApiOptions = {}): SocialApi {
     async issueBadge(secret, args, signal) {
       const { json } = await call('/api/badge', { method: 'POST', secret, body: args, signal });
       if (!isRecord(json) || typeof json.serial !== 'string') throw new ApiError('bad-response', 'The certificate answer had no serial number.');
-      return { serial: json.serial, signature: str(json.signature), issuedAt: str(json.issuedAt) };
+      return parseBadge(json);
     },
   };
 }
@@ -228,4 +366,15 @@ export const api: SocialApi = createApi();
 export function describeApiError(e: unknown): string {
   if (e instanceof ApiError) return e.message;
   return 'Something went wrong. Please try again.';
+}
+
+/** "58 minutes", "45 seconds": a wait the player can read (never below one second, rounded up). */
+export function humanWait(ms: number | null): string {
+  if (ms === null) return 'a while';
+  const secs = Math.max(1, Math.ceil(ms / 1000));
+  if (secs < 90) return `${secs} second${secs === 1 ? '' : 's'}`;
+  const mins = Math.ceil(secs / 60);
+  if (mins < 90) return `${mins} minutes`;
+  const hours = Math.ceil(mins / 60);
+  return `${hours} hour${hours === 1 ? '' : 's'}`;
 }

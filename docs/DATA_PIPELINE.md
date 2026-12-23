@@ -144,12 +144,12 @@ Prerequisite: the user has approved network access to the register host. Everyth
 | Politeness, abort and resume rules of the fetcher | VERIFIED against a synthetic in-memory site and a local HTTP server (real `fetch`, real redirects, real 429 and 403); a probe of the local server took 7.5 s for 8 requests |
 | Parser logic (JSON-LD, labels, meta fallbacks, ambiguity, listings, pagination, sitemap) | VERIFIED on **synthetic** fixtures only. This proves the logic, **not** that it matches the real site |
 | Probe, crawl, validate, report and the register deck build work together | VERIFIED end to end on the synthetic site |
-| The register host exists, resolves, answers, and which of the two domains is right | NOT VERIFIED (blocked from the build container; never contacted) |
+| The register host exists, resolves, answers, and which of the two domains is right | `color-register.org` answers (container network policy blocked it on 2026-11-28 and allowed it by 2026-12-23). Its Terms forbid robots and copying without written permission, so the extractor refuses to run against it without `--written-permission <file>` (section 4 of docs/DECISIONS.md). |
 | The register's robots.txt, terms, licence, publisher | NOT VERIFIED |
 | The real HTML structure, whether entry pages and family listings exist as assumed, the advertised count, pagination style | NOT VERIFIED |
 | That Node's `fetch` works through the session proxy for the register host | NOT VERIFIED (needs `NODE_USE_ENV_PROXY=1`; untested) |
 | Whether reuse of the register data in the app is legally allowed | NOT VERIFIED; the manifest says UNVERIFIED |
-| Time for a full crawl | estimate only: about 7,000 requests at 1 per second is about two hours |
+| Time for a full crawl | CALCULATED: robots.txt asks for a 5 second crawl delay, so about 6,864 entries at 5 seconds is about 9.5 hours (and it needs written permission first) |
 
 ## 6. Deviations from DECISIONS.md and the task text (none change behaviour required by DECISIONS.md)
 

@@ -11,9 +11,13 @@
  *  - Errors never create a storm:
  *      network, timeout, 5xx, bad body   exponential backoff 15 s, 30 s, 60 s ... capped at 10 min, with jitter
  *      429                               the larger of the backoff and Retry-After
- *      409 (revision conflict)           ONE immediate full resend; a second 409 backs off
- *      400 / 422 / 403                   the server's issue codes go into lastError; nothing is re-sent until the
- *                                        progress changes again and at least 60 s have passed (never a loop)
+ *      409 'full-required' (or any 409    ONE immediate full resend; a second 409 backs off. (The real server never
+ *          that is not a deck problem)    reports a revision conflict: it counts accepted syncs itself and ignores
+ *                                        the client's `rev`; see server/src/routes/sync.ts.)
+ *      409 'deck-mismatch'               the server uses another color deck: the player is asked to reload; nothing is
+ *                                        re-sent until the progress changes again and 60 s have passed
+ *      400 / 422 / 403                   the problem goes into lastError in words (messages.ts); nothing is re-sent until
+ *                                        the progress changes again and at least 60 s have passed (never a loop)
  *      401                               the secret was rejected: credentials are forgotten, the player is "not
  *                                        joined" and lastError says so in plain words
  */
@@ -21,6 +25,7 @@ import type { CardState, Deck, ISODate, Progress } from '@shared/index';
 import { api as defaultApi, type SocialApi } from './api';
 import { credentials as defaultCredentials, type CredentialStore } from './credentials';
 import { buildSyncBody, changedCardIds } from './delta';
+import { RELOAD_TEXT, rejectedSyncText } from './messages';
 import { ApiError, type SyncStatusDetail } from './types';
 
 export const DEBOUNCE_MS = 20_000;
@@ -144,12 +149,6 @@ export function createSyncController(deps: SyncControllerDeps = {}): SyncControl
     return Math.max(jittered, retryAfterMs ?? 0);
   }
 
-  function describeIssues(e: ApiError): string {
-    const codes = [...new Set(e.issues.map((i) => i.code))].slice(0, 5);
-    if (codes.length > 0) return codes.join(', ');
-    return e.code ?? `HTTP ${e.status ?? '?'}`;
-  }
-
   async function doSync(opts: { full?: boolean; keepalive?: boolean }): Promise<SyncOutcome> {
     const rec = store.joined();
     if (rec === null) return { ok: false, reason: 'not-joined' };
@@ -193,8 +192,17 @@ export function createSyncController(deps: SyncControllerDeps = {}): SyncControl
           return scheduleRetry(null);
         }
         if (e.kind === 'aborted') return { ok: false, reason: 'error' };
+        if (e.kind === 'conflict' && e.code === 'deck-mismatch') {
+          // The server serves another deck (a newer app version was deployed). Resending cannot help; reloading does.
+          lastError = RELOAD_TEXT;
+          rejectedProgress = progress;
+          blockedUntil = now() + REJECTED_COOLDOWN_MS;
+          dirty = false;
+          return { ok: false, reason: 'deck-mismatch' };
+        }
         if (e.kind === 'conflict' && !full) {
-          // Revision conflict: the server and this device disagree about what was acknowledged. Resend EVERYTHING once.
+          // 'full-required' (the stored progress is for an older deck) or a revision conflict: the server and this device
+          // disagree about what was acknowledged. Resend EVERYTHING once.
           const serverRev = e.body?.rev;
           if (typeof serverRev === 'number') store.update({ rev: serverRev });
           full = true;
@@ -208,7 +216,7 @@ export function createSyncController(deps: SyncControllerDeps = {}): SyncControl
           return { ok: false, reason: 'unauthorized' };
         }
         if (e.kind === 'invalid' || e.kind === 'forbidden') {
-          lastError = `The leaderboard rejected this progress (${describeIssues(e)}). It will not be sent again until you play more.`;
+          lastError = rejectedSyncText(e);
           rejectedProgress = progress;
           blockedUntil = now() + REJECTED_COOLDOWN_MS;
           dirty = false;

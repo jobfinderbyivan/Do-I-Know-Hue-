@@ -17,8 +17,14 @@ import { clear as idbClear, del as idbDel, get as idbGet, set as idbSet } from '
 import { isProgress, type Progress } from '@shared/index';
 
 export const PROGRESS_KEY = 'hue.progress.v1';
-/** Quiet time after the last answer before the debounced save runs. */
-export const SAVE_DEBOUNCE_MS = 400;
+/**
+ * Quiet time after the last answer before the debounced save runs. It is SHORT on purpose. Answers arrive at least
+ * 750 ms apart, so a long debounce coalesces nothing, and it opens a window in which closing or reloading the tab
+ * loses the answer: an IndexedDB transaction started in `pagehide` is not guaranteed to commit before the page is
+ * destroyed (tests/e2e/game.spec.ts reproduced the loss with the old 400 ms: reload within 400 ms of a tap forgot
+ * the answer). 30 ms still merges a burst of settings toggles; one clone of a full-deck progress costs about 3.5 ms.
+ */
+export const SAVE_DEBOUNCE_MS = 30;
 
 /** The three storage calls the app needs; a fake implements them in tests. */
 export interface KeyValueStore {

@@ -399,7 +399,11 @@ export class GameSession {
       milestone: nextMilestone(this.progress, deck),
       colors,
     };
-    this.announcement = { key: this.announcement.key + 1, text: doneMessage(returning) };
+    // A level reached on the very last card of the session was announced by startCelebration() a moment ago in this same
+    // turn; replacing it would leave a screen-reader user never hearing it (found by tests/e2e/game.spec.ts). One
+    // atomic message says both.
+    const lead = this.celebration ? `${levelMessage(this.celebration.level)} ` : '';
+    this.announcement = { key: this.announcement.key + 1, text: `${lead}${doneMessage(returning)}` };
   }
 
   private emit(): void {

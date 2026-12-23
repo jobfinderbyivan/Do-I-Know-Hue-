@@ -2,11 +2,11 @@
  * The board: four tabs (Overall default, Weekly, Monthly, Daily), rows, a pinned "You" row, "Load more" pagination,
  * and honest loading, empty and error states (docs/DECISIONS.md sections 9 and 10).
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { deriveStats, formatCount, type Deck, type ISODate, type Progress } from '@shared/index';
 import { api, describeApiError } from './api';
 import { credentials } from './credentials';
-import { ApiError, BOARD_IDS, type BoardId, type LeaderboardEntry } from './types';
+import { ApiError, BOARD_IDS, type BoardId, type LeaderboardEntry, type MeStatus } from './types';
 import { useSyncDetail } from './useLeaderboardSync';
 
 export const PAGE_SIZE = 25;
@@ -28,10 +28,13 @@ interface BoardData {
   total: number;
   deckSize: number;
   me: LeaderboardEntry | null;
+  /** What the server said about the caller (see MeStatus in types.ts) and, for 'unranked', whether they are visible. */
+  meStatus: MeStatus;
+  meVisible: boolean | null;
   error: string | null;
   loadingMore: boolean;
 }
-const EMPTY: BoardData = { status: 'loading', entries: [], total: 0, deckSize: 0, me: null, error: null, loadingMore: false };
+const EMPTY: BoardData = { status: 'loading', entries: [], total: 0, deckSize: 0, me: null, meStatus: 'absent', meVisible: null, error: null, loadingMore: false };
 
 function LevelPill({ level }: { level: number }): ReactElement | null {
   if (level <= 0) return null;
@@ -41,6 +44,16 @@ function LevelPill({ level }: { level: number }): ReactElement | null {
       <span className="hue-sr">Level {level}</span>
     </span>
   );
+}
+
+/** Lets a long name wrap after an underscore or hyphen (an invisible <wbr>) instead of in the middle of a word. */
+function breakable(name: string): ReactElement[] {
+  return name.split(/(?<=[_-])/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
 }
 
 function Row({ entry, me, extraMeta }: { entry: LeaderboardEntry; me?: boolean; extraMeta?: string }): ReactElement {
@@ -57,7 +70,7 @@ function Row({ entry, me, extraMeta }: { entry: LeaderboardEntry; me?: boolean; 
       </span>
       <span className="hue-who">
         <span className="hue-name">
-          {entry.username}
+          <span className="hue-name-text">{breakable(entry.username)}</span>
           {me ? <span className="hue-you-tag">You</span> : null}
         </span>
         <span className="hue-meta">
@@ -106,7 +119,14 @@ export function BoardView({ username, secret, visible, deck, progress, today }: 
     api.leaderboard(board, { limit: PAGE_SIZE, offset: 0, secret, signal: ctl.signal }).then(
       (page) => {
         if (mine !== token.current) return;
-        setData({ status: 'ready', entries: page.entries, total: page.total, deckSize: page.deckSize, me: page.me, error: null, loadingMore: false });
+        setData({ status: 'ready', entries: page.entries, total: page.total, deckSize: page.deckSize, me: page.me, meStatus: page.meStatus, meVisible: page.meVisible, error: null, loadingMore: false });
+        if (page.meStatus === 'absent') {
+          // The board answers 200 even for a secret it does not know (it just leaves `me` out). Ask the profile endpoint,
+          // which answers 401 for an unknown secret: then this device is not joined any more (data deleted elsewhere).
+          api.getMe(secret, ctl.signal).catch((e: unknown) => {
+            if (e instanceof ApiError && e.kind === 'unauthorized') credentials.clear();
+          });
+        }
       },
       (e: unknown) => {
         if (mine !== token.current || (e instanceof ApiError && e.kind === 'aborted')) return;
@@ -129,7 +149,7 @@ export function BoardView({ username, secret, visible, deck, progress, today }: 
         if (mine !== token.current) return;
         setData((d) => {
           const seen = new Set(d.entries.map((e) => e.rank));
-          return { ...d, entries: [...d.entries, ...page.entries.filter((e) => !seen.has(e.rank))], total: page.total, me: page.me ?? d.me, loadingMore: false };
+          return { ...d, entries: [...d.entries, ...page.entries.filter((e) => !seen.has(e.rank))], total: page.total, loadingMore: false };
         });
       },
       (e: unknown) => {
@@ -168,7 +188,8 @@ export function BoardView({ username, secret, visible, deck, progress, today }: 
     dayStreak: local.dayStreak,
     accuracy: local.accuracy,
   };
-  const youNote = data.me ? undefined : !visible ? 'Hidden from the board' : detail.syncing ? 'Syncing\u2026' : 'Not ranked yet';
+  const hidden = data.meStatus === 'unranked' ? data.meVisible === false : !visible;
+  const youNote = data.me ? undefined : hidden ? 'Hidden from the board' : detail.syncing ? 'Syncing\u2026' : 'Not ranked yet';
 
   return (
     <div className="hue-board-wrap">

@@ -25,7 +25,7 @@ function deps(over: Partial<StudioDeps> = {}): StudioDeps {
     fontCss: '',
     nav: {},
     origin: 'https://hue.example.app',
-    api: { issueBadge: vi.fn(async () => ({ serial: 'HUE-AAAA-BBBB', signature: 's', issuedAt: null })) },
+    api: { issueBadge: vi.fn(async () => ({ serial: 'HUE-AAAA-BBBB', issuedAt: null, displayName: null, verifyPath: '/verify/HUE-AAAA-BBBB' })) },
     ...over,
   };
 }

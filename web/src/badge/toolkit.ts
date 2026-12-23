@@ -162,6 +162,7 @@ export function badgeAltText(data: BadgeData, verifyUrl?: string | null): string
     v.date ? `Earned ${v.date}.` : null,
     `Deck: ${v.deck}.`,
     v.certified && v.serial ? `Certificate number ${v.serial}.` : SELF_REPORTED_LINE + '.',
+    v.certified && v.verifyUrl ? `Check it at ${v.verifyUrl}.` : null,
   ];
   return parts.filter((p): p is string => p !== null).join(' ');
 }
@@ -241,10 +242,16 @@ export interface QrTheme {
   filter?: string;
 }
 
-/** A QR code on a light plate, `size` px square, as SVG. Two modules of quiet zone are kept inside the plate. */
+/**
+ * Quiet zone around a QR code, in modules. The QR specification asks for 4; with 2 an independent decoder (jsQR) failed on
+ * the Playful wide badge, whose plate sits next to a thick dark outline. Four modules fixed it (see the e2e report).
+ */
+export const QR_QUIET_MODULES = 4;
+
+/** A QR code on a light plate, `size` px square, as SVG. `QR_QUIET_MODULES` modules of quiet zone are kept inside the plate. */
 export function qrSvg(url: string, x: number, y: number, size: number, theme: QrTheme): string {
   const m = qrMatrix(url);
-  const quiet = 2;
+  const quiet = QR_QUIET_MODULES;
   const modules = m.length + quiet * 2;
   const u = size / modules;
   let d = '';
@@ -267,6 +274,16 @@ export function qrSvg(url: string, x: number, y: number, size: number, theme: Qr
     `<g data-qr="1"><rect x="${n(x)}" y="${n(y)}" width="${n(size)}" height="${n(size)}" rx="${n(theme.radius ?? 8)}" fill="${theme.plate}"${stroke}${filter}/>` +
     `<path d="${d}" fill="${theme.dark}" shape-rendering="crispEdges"/></g>`
   );
+}
+
+/** 'https://hue.up.railway.app/verify/HUE-ABCD-EFGH' becomes 'hue.up.railway.app/verify' (null when the address cannot be read). */
+export function shortVerifyAddress(verifyUrl: string): string | null {
+  try {
+    const u = new URL(verifyUrl);
+    return `${u.host}/verify`;
+  } catch {
+    return null;
+  }
 }
 
 export interface VerifyTheme {
@@ -308,7 +325,7 @@ export function verifyBlock(v: BadgeView, x: number, y: number, w: number, ancho
       parts.push(qrSvg(v.verifyUrl, left, y, w, t.qr));
       h = w + 6;
     }
-    const size = t.serialSize ?? Math.max(14, w * 0.15);
+    const size = t.serialSize ?? Math.max(14, Math.min(22, w * 0.13));
     parts.push(
       text(v.serial, {
         x: cx,
@@ -321,7 +338,16 @@ export function verifyBlock(v: BadgeView, x: number, y: number, w: number, ancho
         ls: t.serialLs ?? 1.5,
       }),
     );
-    return { svg: parts.join(''), h: h + size * 1.3 };
+    let used = h + size * 1.3;
+    // The check address in words, so the badge still says where to verify when the QR cannot be scanned (a screenshot of a
+    // screenshot, a print). The serial above it completes the address: <host>/verify/<serial>.
+    const where = v.verifyUrl ? shortVerifyAddress(v.verifyUrl) : null;
+    if (where) {
+      const asize = Math.max(11, Math.min(16, size * 0.72));
+      parts.push(text(where, { x: cx, y: y + used + asize * 0.9, size: asize, fill: t.serialFill, family: t.serialFamily ?? FONT_UI, weight: 500, anchor: 'middle', ls: 0.4, opacity: 0.82 }));
+      used += asize * 1.35;
+    }
+    return { svg: parts.join(''), h: used };
   }
   const size = t.selfSize ?? Math.max(15, w * 0.15);
   const boxH = size * 2.2;

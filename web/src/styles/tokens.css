@@ -53,8 +53,8 @@
   --dur-reveal: 450ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --z-topbar: 10;
   --z-done: 20;
+  --z-topbar: 25; /* above the Done screen so stats stay reachable, below sheets */
   --z-sheet: 30;
   --z-celebration: 40;
 }

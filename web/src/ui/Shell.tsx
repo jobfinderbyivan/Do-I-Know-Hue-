@@ -116,11 +116,16 @@ export function Shell({ session, deck }: ShellProps): ReactElement {
     setSheet('credits');
   };
   const backToStats = useCallback(() => setSheet('stats'), []);
-  const closeAll = useCallback(() => {
-    setSheet('none');
-    // Hand focus back to the one icon that opened the stats sheet.
-    statsButton.current?.focus({ preventScroll: true });
-  }, []);
+  const closeAll = useCallback(() => setSheet('none'), []);
+
+  // Hand focus back to the one icon that opened the stats sheet. This must run AFTER the render that removes `inert`
+  // from the top bar: calling focus() inside the close handler hits an element that is still inert, does nothing, and
+  // focus falls to <body> (found by tests/e2e/game.spec.ts, "Escape closes sheets and focus returns").
+  const previousSheet = useRef<SheetName>('none');
+  useEffect(() => {
+    if (previousSheet.current !== 'none' && sheet === 'none') statsButton.current?.focus({ preventScroll: true });
+    previousSheet.current = sheet;
+  }, [sheet]);
 
   const colors = stageColors(activeHex);
   const appVars: CssVars = { '--app-fg': snap.phase === 'done' ? '#f5f2fa' : colors.fg, '--card': `#${activeHex}` };

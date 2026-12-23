@@ -306,6 +306,23 @@ describe('level-up celebration', () => {
     throw new Error('the last card never came up');
   });
 
+  it('a level latched on the very last card of the session is still announced (the done message must not replace it)', () => {
+    const { deck, quiz } = realDeck();
+    // Every card but the last is answered and not due for years, so the last card is the whole session.
+    let saved = createProgress(deck, '2026-03-01');
+    for (const c of deck.cards.slice(0, -1)) saved = applyAnswer(saved, c.id, true, '2026-03-01', deck);
+    saved = { ...saved, cards: Object.fromEntries(Object.entries(saved.cards).map(([id, c]) => [id, { ...c, due: '2035-01-01' }])) };
+    const session = new GameSession({ deck, quiz, saved, store: new SpyStore(), getToday: () => '2026-03-09' });
+    expect(session.getSnapshot().day.total).toBe(1);
+    const q = session.getActiveQuestion()!;
+    session.answer(q.correctIndex);
+    vi.advanceTimersByTime(750);
+    const snap = session.getSnapshot();
+    expect(snap.phase).toBe('done');
+    expect(snap.celebration?.level).toBe(1);
+    expect(snap.announcement.text).toBe('Level 1 reached: Daily Clear. Done for today. Fresh colors wait for you tomorrow.');
+  });
+
   it('newestLevel picks the highest newly latched level', () => {
     const { deck } = realDeck();
     const a = createProgress(deck, '2026-03-01');

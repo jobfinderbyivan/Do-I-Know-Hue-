@@ -32,6 +32,7 @@ export interface StudioDeps {
 
 interface Issued {
   serial: string;
+  verifyUrl: string;
   key: string;
 }
 
@@ -61,7 +62,7 @@ export function BadgeStudioImpl({ open, onClose, progress, deck, deps }: SocialS
     () => (live ? buildBadgeData(progress, deck, { displayName: shownName, verified: true, serial: live.serial }) : base),
     [live, progress, deck, shownName, base],
   );
-  const verifyUrl = live ? verifyUrlFor(origin, live.serial) : null;
+  const verifyUrl = live ? live.verifyUrl : null;
   const slides = useMemo(
     () => BADGE_STYLES.map((s) => ({ id: s.id, svg: renderBadgeSvg(s.id, data, { ...SQUARE, swatches, verifyUrl }) })),
     [data, swatches, verifyUrl],
@@ -111,7 +112,7 @@ export function BadgeStudioImpl({ open, onClose, progress, deck, deps }: SocialS
         },
       });
       setResult(res);
-      if (res.serial) setIssued({ serial: res.serial, key: issuedKey });
+      if (res.serial) setIssued({ serial: res.serial, verifyUrl: res.verifyUrl ?? verifyUrlFor(origin, res.serial), key: issuedKey });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The badge could not be exported.');
     } finally {
@@ -174,7 +175,11 @@ export function BadgeStudioImpl({ open, onClose, progress, deck, deps }: SocialS
               saveDisplayName(e.target.value);
             }}
           />
-          <p className="hue-field-help">Shown on the badge and remembered on this device only.</p>
+          <p className="hue-field-help">
+            {joined
+              ? 'Shown on the badge and remembered on this device. A certified badge prints it publicly, so it follows the username rules: 3 to 20 letters, digits, underscore or hyphen.'
+              : 'Shown on the badge and remembered on this device only.'}
+          </p>
         </div>
 
         <div className="hue-export">

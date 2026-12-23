@@ -21,19 +21,32 @@ export interface LeaderboardEntry {
   accuracy: number;
 }
 
+/**
+ * What the server said about the caller in `GET /api/leaderboard` (contract: server/src/routes/leaderboard.ts).
+ *  - 'ranked':   a row on this board (`me` holds it).
+ *  - 'unranked': the server knows this secret but there is no row: hidden, or no accepted sync yet (`meVisible` tells which).
+ *  - 'absent':   no `me` at all: no secret was sent, or the server does NOT know this secret (for example the data was deleted).
+ */
+export type MeStatus = 'ranked' | 'unranked' | 'absent';
+
 export interface LeaderboardPage {
   entries: LeaderboardEntry[];
   deckSize: number;
   total: number;
-  /** The caller's own row, only when a valid bearer secret was sent and the server has one. */
+  /** The caller's own row; non-null only when `meStatus` is 'ranked'. */
   me: LeaderboardEntry | null;
+  meStatus: MeStatus;
+  /** The server's visibility flag for the caller when `meStatus` is 'unranked', else null. */
+  meVisible: boolean | null;
 }
 
 export interface UsernameAvailability {
   available: boolean;
   normalized: string;
-  /** Machine or human reason when not available, for example 'taken' or 'reserved'. */
+  /** The server's machine reason when not available: 'taken', 'reserved', 'blocked', 'too-short' ... */
   reason: string | null;
+  /** The server's player-facing sentence for that reason. */
+  message: string | null;
 }
 
 /** Per-card wire tuple: [streak, best, first, last, due, longestGap, wrong] (section 9). */
@@ -56,21 +69,36 @@ export interface SyncIssue {
 }
 
 export interface SyncResponse {
+  /** The server's count of accepted syncs for this player (it ignores the `rev` the client sent). */
   rev: number;
   issues: SyncIssue[];
-  /** Everything else the server returned (counts, levels, rank), kept untyped on purpose: the client never trusts it for state. */
+  /** The counts the SERVER recomputed from the card states. The client never uses them as its own state. */
+  counts: { out1: number; out2: number; out3: number; introduced: number; deckSize: number };
+  /** The player's highest latched level on the server, 0 to 3. */
+  level: number;
+  /** Overall rank, or null when the player is hidden. */
+  rank: number | null;
+  /** Everything else the server returned, kept untyped on purpose. */
   raw: Record<string, unknown>;
 }
 
 export interface BadgeCertificate {
   serial: string;
-  signature: string | null;
   issuedAt: string | null;
+  /** The name the certificate carries (the server's normalised display name). */
+  displayName: string | null;
+  /** Path of the public check page, for example /verify/HUE-ABCD-2345. */
+  verifyPath: string | null;
 }
 
 export interface MeProfile {
   username: string | null;
   visible: boolean;
+}
+
+export interface JoinResult {
+  username: string;
+  deckId: string | null;
 }
 
 export type ApiErrorKind =

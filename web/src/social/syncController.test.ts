@@ -230,9 +230,9 @@ describe('sync controller', () => {
     r.controller.dispose();
   });
 
-  it('409 revision conflict: resends EVERYTHING once, immediately, then carries on with deltas', async () => {
+  it("409 'full-required' (the real server's answer to a delta onto an older deck): resends EVERYTHING once, immediately, then carries on with deltas", async () => {
     const r = rig({ ackedOn: '2026-12-22', rev: 7 });
-    r.queue(jsonResponse(409, { error: 'rev-conflict', rev: 9 }));
+    r.queue(jsonResponse(409, { code: 'full-required', message: 'The stored progress is for an older deck.', rev: 9 }));
     let p = progressWith(r.deck, { 0: {}, 1: {}, 2: {} });
     r.controller.update(p, r.deck, TODAY);
     p = answerCard(p, r.deck, 3);
@@ -246,6 +246,22 @@ describe('sync controller', () => {
     expect(full?.rev).toBe(10); // server said 9, so the full resend is revision 10
     expect(r.store.joined()?.rev).toBe(10);
     expect(r.controller.getStatus().lastError).toBeNull();
+    r.controller.dispose();
+  });
+
+  it("409 'deck-mismatch': asks the player to reload, does NOT resend, and tries again only after more play and the cooldown", async () => {
+    const r = rig({ ackedOn: '2026-12-22', rev: 7 });
+    r.queue(jsonResponse(409, { code: 'deck-mismatch', message: 'different deck', activeDeckId: 'other' }));
+    let p = progressWith(r.deck, { 0: {}, 1: {} });
+    r.controller.update(p, r.deck, TODAY);
+    p = answerCard(p, r.deck, 2);
+    r.controller.update(p, r.deck, TODAY);
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+    expect(r.fetch).toHaveBeenCalledTimes(1);
+    expect(r.controller.getStatus().lastError).toMatch(/Reload the page/);
+    expect(r.store.joined()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(r.fetch).toHaveBeenCalledTimes(1);
     r.controller.dispose();
   });
 
@@ -267,7 +283,8 @@ describe('sync controller', () => {
     const p = progressWith(r.deck, { 0: {} });
     r.controller.update(p, r.deck, TODAY);
     await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
-    expect(r.controller.getStatus().lastError).toContain('too-fast, due-mismatch');
+    expect(r.controller.getStatus().lastError).toMatch(/did not accept your progress: a color is marked as learned faster than the schedule allows, and a color is due on a day/);
+    expect(r.controller.getStatus().lastError).not.toContain('too-fast'); // never a bare machine code
     expect(r.store.joined()).not.toBeNull(); // still joined: a rejected snapshot is not a sign-out
     await vi.advanceTimersByTimeAsync(60 * 60_000); // an hour of nothing
     expect(r.fetch).toHaveBeenCalledTimes(1);

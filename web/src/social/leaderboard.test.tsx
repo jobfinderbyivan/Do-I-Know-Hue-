@@ -115,10 +115,41 @@ describe('join step', () => {
     expect(JSON.parse(String((syncCall?.[1] as RequestInit).body))).toMatchObject({ full: true });
   });
 
+  it('a join whose answer never arrived is repeated with the SAME secret (the server may have stored the player), and then succeeds', async () => {
+    let tries = 0;
+    const secrets: string[] = [];
+    installFetch((url, init) => {
+      if (url.pathname === '/api/username/available') return jsonResponse(200, { available: true, normalized: 'hue_hunter' });
+      if (url.pathname === '/api/join') {
+        secrets.push((JSON.parse(String(init.body)) as { secret: string }).secret);
+        tries += 1;
+        if (tries === 1) throw new TypeError('Failed to fetch'); // the request may have arrived; the answer did not
+        return jsonResponse(200, { username: 'hue_hunter', visible: true });
+      }
+      return undefined;
+    });
+    render(<JoinStep deck={deck} progress={progress} today={TODAY} notice={null} />);
+    join('hue_hunter');
+    await waitFor(() => expect(screen.getByText(/is available/i)).toBeTruthy(), { timeout: 3000 });
+    fireEvent.click(screen.getByRole('switch'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /join the leaderboard/i }));
+    });
+    await waitFor(() => expect(screen.getByText(/may or may not have reached the leaderboard/i)).toBeTruthy());
+    expect(credentials.joined(), 'not joined yet').toBeNull();
+    expect(credentials.get()?.pending, 'the secret is kept for the repeat').toBe(true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /join the leaderboard/i }));
+    });
+    await waitFor(() => expect(credentials.joined()).not.toBeNull());
+    expect(secrets).toHaveLength(2);
+    expect(secrets[1]).toBe(secrets[0]);
+  });
+
   it('a 409 on join shows the name as taken and leaves NO credentials behind', async () => {
     installFetch((url) => {
       if (url.pathname === '/api/username/available') return jsonResponse(200, { available: true, normalized: 'hue_hunter' });
-      if (url.pathname === '/api/join') return jsonResponse(409, { error: 'username-taken' });
+      if (url.pathname === '/api/join') return jsonResponse(409, { code: 'username-taken', message: 'That name is already taken.' });
       return undefined;
     });
     render(<JoinStep deck={deck} progress={progress} today={TODAY} notice={null} />);
@@ -182,6 +213,34 @@ describe('leaderboard sheet (joined)', () => {
     await waitFor(() => expect(screen.getByText('ada')).toBeTruthy());
     expect(screen.getByLabelText('Your row').textContent).toContain('hue_hunter');
     expect(screen.getByText(/plausibility-checked, not tamper-proof/i)).toBeTruthy();
+  });
+
+  it("the real server's `me` for a player WITHOUT a row ({ rank: null, visible, onBoard: false }) is not drawn as a row of zeros: the You row shows the device's own counts and says why", async () => {
+    installFetch((url) =>
+      url.pathname === '/api/leaderboard'
+        ? jsonResponse(200, { entries: [entry(1, 'ada')], deckSize: 6, total: 1, me: { username: 'hue_hunter', rank: null, visible: false, onBoard: false } })
+        : undefined,
+    );
+    render(<LeaderboardSheetImpl open onClose={() => undefined} progress={progress} deck={deck} today={TODAY} />);
+    await waitFor(() => expect(screen.getByText('ada')).toBeTruthy());
+    const you = screen.getByLabelText('Your row');
+    expect(you.textContent).toContain('Hidden from the board');
+    expect(you.textContent).not.toMatch(/Not ranked yet/);
+    // the device's own numbers (one card at streak 3), not the zeros an empty server row would give
+    expect(within(you).getByRole('group').getAttribute('aria-label')).toBe('0 colors at 5 in a row, 1 at 3, 2 at 1');
+    expect(you.querySelector('.hue-rank')?.textContent).toBe('\u2013');
+  });
+
+  it("a board that answers without `me` for a secret the server does not know makes the device ask /api/me; its 401 means 'not joined any more'", async () => {
+    const fetch = installFetch((url) => {
+      if (url.pathname === '/api/leaderboard') return jsonResponse(200, { entries: [entry(1, 'ada')], deckSize: 6, total: 1 });
+      if (url.pathname === '/api/me') return jsonResponse(401, { code: 'unauthorized', message: 'Missing or unknown secret.' });
+      return undefined;
+    });
+    render(<LeaderboardSheetImpl open onClose={() => undefined} progress={progress} deck={deck} today={TODAY} />);
+    await waitFor(() => expect(credentials.joined()).toBeNull());
+    expect(fetch.mock.calls.some((c) => String(c[0]).includes('/api/me'))).toBe(true);
+    await waitFor(() => expect(screen.getByRole('button', { name: /join the leaderboard/i })).toBeTruthy());
   });
 
   it('shows loading, then an empty state', async () => {

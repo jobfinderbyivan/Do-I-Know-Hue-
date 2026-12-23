@@ -162,7 +162,7 @@ export function renderClassic(v: BadgeView, f: Frame): StylePart {
     defs.push(s.defs);
     out.push(s.body);
     if (v.monthProven) out.push(text('MONTH-PROVEN', { x: 190, y: 366, size: 13, fill: BURG, weight: 700, anchor: 'middle', ls: 4 }));
-    const vb = verifyBlock(v, 190, v.certified && v.verifyUrl ? 408 : 436, 104, 'middle', theme);
+    const vb = verifyBlock(v, 190, v.certified && v.verifyUrl ? 380 : 436, 132, 'middle', theme);
     out.push(vb.svg);
     out.push(text(deckFit.text, { x: cx - 360 + 20, y: 572, size: deckFit.size, fill: SOFT, weight: 500, anchor: 'start', ls: 0.5 }));
   } else {
@@ -171,7 +171,7 @@ export function renderClassic(v: BadgeView, f: Frame): StylePart {
     out.push(s.body);
     out.push(text(deckFit.text, { x: 118, y: 912, size: deckFit.size, fill: SOFT, weight: 500, ls: 0.5 }));
     if (v.monthProven) out.push(text('MONTH-PROVEN', { x: 118, y: 946, size: 15, fill: BURG, weight: 700, ls: 4 }));
-    const vb = verifyBlock(v, W - 130, v.certified && v.verifyUrl ? 842 : 880, 104, 'end', theme);
+    const vb = verifyBlock(v, W - 112, v.certified && v.verifyUrl ? 800 : 880, 148, 'end', theme);
     out.push(vb.svg);
   }
 

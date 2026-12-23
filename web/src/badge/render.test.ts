@@ -2,7 +2,7 @@
 // Badge text rules and structure for all six styles, both sizes, verified and self-reported.
 import { describe, expect, it } from 'vitest';
 import { BADGE_STYLES, buildBadgeData, type BadgeData, type BadgeStyleId } from '@shared/index';
-import { badgeAltText, buildView, fit, formatDate, qrMatrix, SELF_REPORTED_LINE } from './toolkit';
+import { badgeAltText, buildView, fit, formatDate, QR_QUIET_MODULES, qrMatrix, SELF_REPORTED_LINE, shortVerifyAddress } from './toolkit';
 import { deckSwatches, renderBadgeSvg, SQUARE, WIDE } from './render';
 import { level3Progress, progressWith, tinyDeck } from '../social/testkit';
 
@@ -244,5 +244,40 @@ describe('helpers', () => {
     expect(sw).toHaveLength(3);
     expect(sw[0]).toBe(`#${d.cards[0]!.hex}`);
     expect(sw[1]).toBe(`#${d.cards[1]!.hex}`);
+  });
+});
+
+describe('the verification corner (found by decoding the real exports with an independent QR reader)', () => {
+  it('prints the check address in words next to the serial on every verified style and size, and never on a self-reported one', () => {
+    expect(shortVerifyAddress(VERIFY)).toBe('hue.example.app/verify');
+    expect(shortVerifyAddress('not a url')).toBeNull();
+    for (const style of ids) {
+      for (const size of sizes) {
+        const verified = texts(svgOf(style, data(true), size, VERIFY));
+        expect(verified, `${style} ${size.width}`).toContain(SERIAL);
+        expect(verified, `${style} ${size.width}`).toContain('hue.example.app/verify');
+        const own = texts(svgOf(style, data(false), size, VERIFY));
+        expect(own.join(' '), `${style} ${size.width}`).not.toContain('hue.example.app');
+      }
+    }
+  });
+
+  it('the alt text carries the full check address, and only for a certified badge', () => {
+    expect(badgeAltText(data(true), VERIFY)).toContain(`Check it at ${VERIFY}.`);
+    expect(badgeAltText(data(false), VERIFY)).not.toContain('Check it at');
+    expect(badgeAltText(data(true), null)).not.toContain('Check it at');
+  });
+
+  it(`the QR plate keeps ${QR_QUIET_MODULES} modules of quiet zone and is big enough to scan (at least 2.8 px per module at export size)`, () => {
+    const modules = qrMatrix(VERIFY).length + 2 * QR_QUIET_MODULES;
+    expect(QR_QUIET_MODULES).toBeGreaterThanOrEqual(4);
+    for (const style of ids) {
+      for (const size of sizes) {
+        const doc = parse(svgOf(style, data(true), size, VERIFY));
+        const plate = doc.querySelector('[data-qr] rect');
+        const w = Number(plate?.getAttribute('width'));
+        expect(w / modules, `${style} ${size.width}x${size.height}: ${w}px plate for ${modules} modules`).toBeGreaterThanOrEqual(2.8);
+      }
+    }
   });
 });

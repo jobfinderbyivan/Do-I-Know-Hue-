@@ -92,6 +92,25 @@ describe('POST /api/join', () => {
     expect((await s.db.query<{ username: string }>('select username from users')).rows[0]!.username).toBe('Anna');
   });
 
+  it('the SAME device asking again (same name, same secret) is answered like the first time and changes nothing: a join whose answer was lost can be repeated', async () => {
+    const secret = newSecret();
+    const first = await join(s.app, s.deck, 'Anna', secret);
+    expect(first.res.statusCode).toBe(201);
+    const before = (await s.db.query<{ consent_at: Date; policy_version: string }>('select consent_at, policy_version from users')).rows[0]!;
+    s.clock.setDay('2026-03-01'); // later, so a rewritten consent time would show
+    const again = await join(s.app, s.deck, 'anna', secret, { policyVersion: '2099-01' });
+    expect(again.res.statusCode).toBe(200);
+    expect(json(again.res)).toMatchObject({ username: 'Anna', visible: true, policyVersion: before.policy_version, deckId: s.deck.manifest.deckId });
+    expect(json(again.res).joinedAt).toBe(json(first.res).joinedAt);
+    const after = (await s.db.query<{ consent_at: Date; policy_version: string }>('select consent_at, policy_version from users')).rows;
+    expect(after).toHaveLength(1);
+    expect(new Date(after[0]!.consent_at).toISOString()).toBe(new Date(before.consent_at).toISOString());
+    expect(after[0]!.policy_version).toBe(before.policy_version);
+    // someone else with that name, or that secret under another name, is still a conflict
+    expect((await join(s.app, s.deck, 'Anna', newSecret())).res.statusCode).toBe(409);
+    expect(json((await join(s.app, s.deck, 'Bob', secret)).res).code).toBe('secret-in-use');
+  });
+
   it('a reused secret answers 409 (secrets are unique)', async () => {
     const secret = newSecret();
     await join(s.app, s.deck, 'Anna', secret);

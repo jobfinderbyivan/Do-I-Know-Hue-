@@ -404,8 +404,11 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 12px;
+  padding: 0 12px 12px;
   -webkit-overflow-scrolling: touch;
+  /* The last visible row fades out above the pinned "You" row instead of being cut in half by it. */
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent);
 }
 .hue-board-head,
 .hue-row {
@@ -476,12 +479,24 @@
   padding: 8px 0;
 }
 .hue-name {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: 16px;
   font-weight: 600;
-  white-space: nowrap;
+}
+/* A long name wraps onto a second line (a 20-character name is wider than the name column of a phone) instead of being
+   cut with "...", and the "You" tag next to it never shrinks away. */
+.hue-name-text {
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .hue-meta {
   display: flex;
@@ -542,7 +557,7 @@
 }
 .hue-you-tag {
   display: inline-block;
-  margin-left: 6px;
+  flex: none;
   padding: 1px 7px;
   border-radius: 8px;
   font-size: 11px;
@@ -551,7 +566,6 @@
   text-transform: uppercase;
   color: var(--hs-ink);
   background: var(--hs-cream);
-  vertical-align: 2px;
 }
 .hue-footnote {
   flex: none;

@@ -39,7 +39,7 @@ describe('ProgressStore', () => {
     for (let i = 0; i < 5; i++) {
       p = applyAnswer(p, deck.cards[i]!.id, true, TODAY, deck);
       store.scheduleSave(p);
-      await vi.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(Math.floor(SAVE_DEBOUNCE_MS / 3)); // a burst: each step is shorter than the quiet period
     }
     expect(kv.sets).toBe(0);
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);

@@ -40,7 +40,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(ellipse 120% 62% at 50% -8%, rgb(255 255 255 / 0.13), transparent 64%);
+  /* Kept short on purpose: with four pills the pills already cover a third of a phone, and the stimulus must stay
+     the unmodified color across at least 55 % of the screen (section 10; tests/e2e/game.spec.ts measures it). */
+  background: radial-gradient(ellipse 100% 30% at 50% -6%, rgb(255 255 255 / 0.12), transparent 70%);
   pointer-events: none;
 }
 /* 3% grain (a same-origin SVG tile, so the strict content security policy is fine with it). */
@@ -112,7 +114,8 @@
   max-width: min(92vw, 640px);
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(30px, 8.4vw, 60px);
+  /* Large enough to read at a glance during the 1.6 s hold; vw in portrait, limited by height in landscape. */
+  font-size: clamp(32px, 11vw, 72px);
   line-height: 1.08;
   letter-spacing: -0.012em;
   color: var(--fg);
@@ -450,6 +453,7 @@
   }
   .caption {
     max-width: 90%;
+    font-size: clamp(32px, min(7vw, 12vh), 72px);
   }
 }
 @media (orientation: landscape) and (min-width: 1100px) and (min-height: 700px) {
@@ -478,6 +482,30 @@
 @media (orientation: landscape) and (max-height: 460px) {
   .pills {
     gap: 8px;
+  }
+}
+/* Tablets held upright: the phone-sized pills looked lost on a 1180 px tall screen, so they grow like the desktop ones. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .pills {
+    max-width: 640px;
+    gap: 14px;
+  }
+  .pill,
+  .pill__fill {
+    padding-inline: 64px;
+  }
+  .pill {
+    min-height: 68px;
+    font-size: 26px;
+  }
+  .pill__key {
+    left: 22px;
+  }
+  .pill__icon {
+    left: 20px;
+  }
+  .hint {
+    font-size: 18px;
   }
 }
 
