@@ -66,10 +66,18 @@ export interface ValidationResult {
   sanitisedCounts: SanitisedCounts;
 }
 
+/** Nothing played before this date can be genuine: the app did not exist. A cheap floor against backdated forgeries. */
+export const EARLIEST_PLAUSIBLE_DATE: ISODate = '2026-01-01';
+
 export interface ValidateOptions {
-  /** Exact deck membership test. Without it only the id shape and `deckSize` are checked. */
+  /**
+   * Exact deck membership test. Without it only the id shape and `deckSize` are checked, which lets a forger invent
+   * well-formed ids. The server must NOT use this low-level function directly: call validateForServer(), which requires it.
+   */
   isKnownCardId?: (id: string) => boolean;
   maxNewPerDay?: number;
+  /** Earliest plausible startedOn / first-answer date (default EARLIEST_PLAUSIBLE_DATE). */
+  earliestDate?: ISODate;
 }
 
 /** A card id is lowercase 'rrggbb' hex, with an optional '-2', '-3' collision suffix (section 4). */
@@ -142,8 +150,9 @@ export function validateSnapshot(
   }
   if (typeof p.deckId !== 'string' || p.deckId.length === 0) issue('shape', 'deckId is missing.');
   const startedOn = p.startedOn;
-  const startedOk = isISODate(startedOn) && startedOn <= horizon;
-  if (!startedOk) issue('date', 'startedOn is not a valid date on or before tomorrow.');
+  const earliest = options.earliestDate ?? EARLIEST_PLAUSIBLE_DATE;
+  const startedOk = isISODate(startedOn) && startedOn <= horizon && startedOn >= earliest;
+  if (!startedOk) issue('date', `startedOn is not a valid date between ${earliest} and tomorrow.`);
   const startDay: ISODate = startedOk ? (startedOn as ISODate) : horizon;
   const maxNewPerDay = options.maxNewPerDay ?? MAX_NEW_PER_DAY_PLAUSIBLE;
 
@@ -291,5 +300,26 @@ export function validateSnapshot(
   counts.level3 = deckSize > 0 && counts.best5 >= deckSize;
   counts.monthProven = deckSize > 0 && counts.memorySpanDays >= MONTH_PROVEN_DAYS;
 
-  return { ok: issues.length === 0, issues, sanitisedCounts: counts };
+  // A snapshot-level problem (too many new cards in a day, impossible stats, going backwards, wrong card count) means the
+  // snapshot as a whole cannot be trusted, so NOTHING from it may be credited. Per-card problems only drop those cards.
+  const snapshotLevel = issues.some((i) => SNAPSHOT_LEVEL_CODES.has(i.code));
+  return { ok: issues.length === 0, issues, sanitisedCounts: snapshotLevel ? emptyCounts(deckSize) : counts };
+}
+
+/** Issue codes that taint the whole snapshot (see the end of validateSnapshot). */
+const SNAPSHOT_LEVEL_CODES: ReadonlySet<string> = new Set(['shape', 'date', 'new-per-day', 'introduced-mismatch', 'stats', 'regression', 'growth', 'too-many-cards']);
+
+/**
+ * The entry point the SERVER must use. Unlike validateSnapshot it cannot be called without the deck's real card ids,
+ * so a forger cannot invent well-formed ids. Returns the same result; when `ok` is false, reject the sync (HTTP 422)
+ * and keep the stored state: the zeroed counts must never be stored.
+ */
+export function validateForServer(
+  progress: unknown,
+  deck: { size: number; ids: ReadonlySet<string> },
+  serverToday: ISODate,
+  previous?: Progress | null,
+  options: Omit<ValidateOptions, 'isKnownCardId'> = {},
+): ValidationResult {
+  return validateSnapshot(progress, deck.size, serverToday, previous, { ...options, isKnownCardId: (id) => deck.ids.has(id) });
 }

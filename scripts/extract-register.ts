@@ -27,7 +27,7 @@
  * Exit codes: 0 ok, 1 usage or I/O error, 2 probe says stop, 3 crawl aborted (access control, rate limit, unreachable), 4 gate not met.
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -69,6 +69,12 @@ export function chooseAdvertised(flag: string | undefined, crawlSummary: CrawlSu
   return { count: best[0], source: `guessed from text on ${best[1].first.pageUrl}: "${best[1].first.snippet}" (seen ${best[1].n} time(s); confirm on the site)` };
 }
 
+/** True for our own synthetic test servers (localhost, 127.x, ::1). Real registry hosts are never loopback. */
+export function isLoopbackHost(baseUrl: string): boolean {
+  const host = new URL(baseUrl).hostname.toLowerCase();
+  return host === 'localhost' || host === '::1' || host === '[::1]' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+}
+
 export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number> {
   const out = deps.out ?? ((l: string): void => console.log(l));
   const env = deps.env ?? process.env;
@@ -82,7 +88,7 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
         'base-url': { type: 'string', default: DEFAULT_BASE_URL }, advertised: { type: 'string' }, 'entry-pages': { type: 'string', default: 'auto' },
         limit: { type: 'string' }, 'max-list-pages': { type: 'string' }, 'verify-sample': { type: 'string' }, offline: { type: 'boolean' }, refresh: { type: 'boolean' },
         'terms-reviewed': { type: 'boolean' }, seed: { type: 'string', multiple: true }, 'entry-pattern': { type: 'string' }, 'list-pattern': { type: 'string' },
-        'delay-ms': { type: 'string' }, 'data-dir': { type: 'string' },
+        'delay-ms': { type: 'string' }, 'data-dir': { type: 'string' }, 'written-permission': { type: 'string' },
       },
       strict: true,
     }));
@@ -118,6 +124,27 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     validation: join(dataDir, 'validation.json'),
   };
   const wantsNetwork = !values.offline && (values.probe || values.crawl);
+
+  // ---- hard permission gate (real hosts only) ----
+  // The Terms of Service of color-register.org (RTOC v2.6, checked 2026-12-23), section 4, say the site licence "does not include
+  // downloading or copying data from the Register for the benefit of another vendor or third party" nor "any use of data mining,
+  // robots, or similar data-gathering and extraction tools"; section 11 forbids copying or using Content "for commercial or public
+  // purposes" without written permission. robots.txt allows crawling, but the Terms govern. So this tool refuses to contact a real
+  // host unless the operator supplies the written permission it was granted. Loopback hosts (our own synthetic test servers) and
+  // injected test fetchers are exempt.
+  if (wantsNetwork && !deps.fetchImpl && !isLoopbackHost(baseUrl)) {
+    const permissionFile = values['written-permission'];
+    const granted = permissionFile !== undefined && existsSync(resolve(root, permissionFile)) && statSync(resolve(root, permissionFile)).size > 20;
+    if (!granted) {
+      out(
+        `REFUSED: this tool will not contact ${baseUrl} without written permission from its owner.\n` +
+          'The site\'s Terms of Service forbid data mining, robots and copying data for third parties, and forbid using its content for\n' +
+          'commercial or public purposes without written permission. Ask the register for a licence or an export, save their written\n' +
+          'reply in a file, and pass it with --written-permission <file>. Nothing was requested from the network.',
+      );
+      return 5;
+    }
+  }
   if (wantsNetwork && !deps.fetchImpl && (env.HTTPS_PROXY || env.https_proxy) && env.NODE_USE_ENV_PROXY !== '1') {
     log('note: HTTPS_PROXY is set but NODE_USE_ENV_PROXY=1 is not: Node will NOT use the proxy. If the host is reachable only through it, re-run with NODE_USE_ENV_PROXY=1.');
   }

@@ -34,6 +34,10 @@ export const MAX_NEW_PER_DAY = 30;
 export const MIN_NEW_PER_DAY = 5;
 /** Most reviews in one local day (1.5 times the normal load, section 5, "Catch-up"). */
 export const MAX_REVIEWS_PER_DAY = 250;
+/** Hard ceiling on new cards in one day, including "Learn 10 more" taps. Equals the server's plausibility limit. */
+export const HARD_MAX_NEW_PER_DAY = 60;
+/** Cards added by one "Learn 10 more" tap. */
+export const LEARN_MORE_STEP = 10;
 /** One new card is inserted after this many reviews. JUDGMENT: 3 keeps early cards varied without feeling slow. */
 export const REVIEWS_PER_NEW = 3;
 
@@ -151,4 +155,21 @@ export function buildSession(progress: Progress, deck: Deck, today: ISODate, rng
     quota,
     capped: scan.due.length > left.reviews,
   };
+}
+
+/** True when the "Learn 10 more" button may be shown: below the hard daily ceiling and unseen cards remain. */
+export function canLearnMore(progress: Progress, deck: Deck, today: ISODate): boolean {
+  const base = beginDay(progress, deck, today);
+  if (base.newToday.quota >= HARD_MAX_NEW_PER_DAY) return false;
+  return deck.cards.some((c) => base.cards[c.id] === undefined);
+}
+
+/**
+ * One optional tap: raises today's new-card quota by LEARN_MORE_STEP, never above HARD_MAX_NEW_PER_DAY (which the
+ * server's plausibility check also uses, so an honest player is never flagged). Returns the same object when nothing changes.
+ */
+export function extendNewQuota(progress: Progress, deck: Deck, today: ISODate, step: number = LEARN_MORE_STEP): Progress {
+  const base = beginDay(progress, deck, today);
+  const quota = Math.min(HARD_MAX_NEW_PER_DAY, base.newToday.quota + step);
+  return quota === base.newToday.quota ? base : { ...base, newToday: { ...base.newToday, quota } };
 }
