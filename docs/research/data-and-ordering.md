@@ -457,6 +457,8 @@ These are outside the strict data brief but follow from the numbers (all INFEREN
 
 ## 9. Data-source decision procedure and attribution text (task 8)
 
+> **Superseded on 2026-12-23 by `docs/DECISIONS.md` section 4 for the register question.** Statements below that call the register host blocked or unverified were written before the network policy changed and before its Terms were read; the registry names are not used. Entry counts in this file (6,838 advertised in the user's spec, about 6,864 seen on the site's pages) are unconfirmed.
+
 ### 9.1 Procedure for the build session
 
 **Step A: the "Official Register of Color Names" at color-registry.org is UNVERIFIED.** It could not be reached from the research container (network policy), and two web searches found no trace of such a register or website. The user's spec asks for about 6,838 entries and 13 color families (CITED: docs/ORCN_EXTRACTION_SPEC.md). Before using any of it, the build session must pass all five gates in order; failing any gate means go to Step B:

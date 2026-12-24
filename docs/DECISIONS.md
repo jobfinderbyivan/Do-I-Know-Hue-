@@ -212,4 +212,5 @@ Typecheck and unit tests; a Playwright suite that (a) plays 10 cards counting in
 - The strict "no cards due for 30 days" state is not measured or shown in the app.
 - 45 deck names flagged in `data/reference/review_flags_bestof.tsv` have not been read by a human.
 - Regal badges are the only style whose QR does not decode at 50% scale (they decode at 70% and at full size).
+- Verified by me on 2026-12-23/24 (MEASURED): typecheck clean; 768 unit tests in 63 files; production build (initial JavaScript 132.8 KB gzip of a 180 KB budget, deck 67.8 KB gzip); browser suites on Chromium only: game 45 passed and 13 project-specific skips, social 50 passed and 10 skips, 0 failed (Pixel 7 emulation and 1440 by 900 desktop). An independent three-lens review found one blocker (a validator loop that one request could use to stall the server for tens of seconds) plus important gaps; the fixes are covered by tests.
 - Not run by anyone: Docker image build, real Postgres or Railway deploy, Safari, Firefox, real devices, sound and vibration by ear or hand, screen readers, QR scanning with a phone camera.

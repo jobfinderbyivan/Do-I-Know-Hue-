@@ -1,0 +1,13 @@
+Excerpts from the Terms of Service of color-register.org, as read for the registry decision in docs/DECISIONS.md section 4.
+
+Read on: 2026-12-23 (by a manual read of the Terms page; the text may have changed since).
+Document: "RTOC" version 2.6, effective 2026-11-16 (as stated on the page).
+These are short quotations kept for audit, not a copy of the Terms. The authoritative text is on the site.
+
+- Nature of the site: "We're a private registry, not a government or educational body."
+- Section 4 (license): the license "does not include downloading or copying data from the Register for the benefit of another vendor or third party" and does not include "any use of data mining, robots, or similar data-gathering and extraction tools".
+- Section 11: copying or using the content "for commercial or public purposes" requires written permission.
+
+robots.txt (same date): allows /color/, /color/{name}, /color/{HEX}; disallows /color/?* filter URLs and /wp-admin/; Crawl-delay: 5; lists a sitemap. robots.txt is not permission.
+
+Outcome: the register's names are not scraped and not shipped. docs/REGISTER_PERMISSION_REQUEST.md is a draft request to the owner.
