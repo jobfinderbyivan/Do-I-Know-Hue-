@@ -48,6 +48,29 @@ export async function clearAllLocalData(): Promise<void> {
   }
 }
 
+/**
+ * True once local storage has failed (private browsing, blocked or full IndexedDB). The game keeps playing from memory,
+ * and the shell shows one quiet line so the player knows progress will not survive closing the tab.
+ */
+const problemListeners = new Set<() => void>();
+let storageProblemFlag = false;
+export const storageProblem = {
+  get: (): boolean => storageProblemFlag,
+  subscribe: (cb: () => void): (() => void) => {
+    problemListeners.add(cb);
+    return () => problemListeners.delete(cb);
+  },
+};
+function markStorageProblem(): void {
+  if (storageProblemFlag) return;
+  storageProblemFlag = true;
+  for (const cb of problemListeners) cb();
+}
+/** Test hook. */
+export function resetStorageProblemForTests(): void {
+  storageProblemFlag = false;
+}
+
 export class ProgressStore {
   private pending: Progress | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -59,7 +82,7 @@ export class ProgressStore {
     private readonly debounceMs: number = SAVE_DEBOUNCE_MS,
   ) {}
 
-  /** True after any storage failure: the game keeps running from memory. Never shown to the player. */
+  /** True after any storage failure: the game keeps running from memory. Shown to the player through `storageProblem`. */
   get degraded(): boolean {
     return this.failed || !this.writable;
   }
@@ -72,6 +95,7 @@ export class ProgressStore {
       return isProgress(value) ? value : null;
     } catch {
       this.failed = true;
+      markStorageProblem();
       this.writable = false; // see "DATA SAFETY" above
       return null;
     }
@@ -104,6 +128,7 @@ export class ProgressStore {
       await this.kv.set(PROGRESS_KEY, value);
     } catch {
       this.failed = true;
+      markStorageProblem();
     }
   }
 

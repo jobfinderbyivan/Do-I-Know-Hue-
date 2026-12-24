@@ -1,7 +1,7 @@
 {
   "name": "Do I Know Hue",
   "short_name": "Do I Know Hue",
-  "description": "A one-tap color-name game. See a color, tap its name, and a spaced-repetition schedule brings it back just before you forget.",
+  "description": "A one-tap color-name game. See a color, tap its name, and a spaced-repetition schedule brings it back after 2, 4, 8 days and more.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

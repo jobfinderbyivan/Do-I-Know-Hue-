@@ -14,7 +14,8 @@ import { syncController } from './syncController';
 import { ApiError } from './types';
 import { canJoin, createUsernameChecker, type CheckFn, type NameStatus, type UsernameChecker } from './usernameCheck';
 
-export const CONSENT_TEXT = 'Your username and these counts appear on the public leaderboard until you delete them; no email, no password.';
+export const CONSENT_TEXT =
+  'Your username and these counts appear on the public leaderboard. The server also keeps your progress for every color (streaks, dates, misses) until you delete it from this sheet. No email, no password.';
 
 /** Hook around the checker so the component stays small and the checker stays testable on its own. */
 export function useUsernameCheck(check?: CheckFn): { status: NameStatus; checker: UsernameChecker } {
@@ -221,7 +222,9 @@ export function JoinStep({ deck, progress, today, notice, check }: JoinStepProps
           Choose an available username and switch on the toggle to continue.
         </p>
       )}
-      <p className="hue-fineprint">You can hide yourself or delete everything at any time from this sheet. Your colors and progress stay on this device either way.</p>
+      <p className="hue-fineprint">
+        You can hide yourself or delete everything at any time from this sheet, as long as this browser keeps its data. If you clear it or switch phones, this device can no longer delete the account. Your colors and progress also stay on this device either way.
+      </p>
     </form>
   );
 }

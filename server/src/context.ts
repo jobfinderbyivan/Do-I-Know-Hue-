@@ -42,6 +42,12 @@ export interface AppContext {
   now: () => Date;
   signingKey: string | Uint8Array;
   publicUrl: string | undefined;
+  /**
+   * A service-wide ceiling on joins per hour, a safety net for the per-address limit: Railway's proxy header behavior is
+   * unverified, so a forged or missing client address must degrade to this ceiling instead of to unlimited sign-ups.
+   * Returns 0 when a join may go ahead, otherwise the seconds to wait. Always 0 when rate limiting is off.
+   */
+  joinGate: () => number;
   /** Route options carrying the rate limit named `name` (empty when rate limiting is switched off). */
   limit: (name: keyof RateLimitSettings, perUser?: boolean) => { config?: { rateLimit: Record<string, unknown> } };
 }

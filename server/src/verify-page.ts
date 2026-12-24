@@ -49,9 +49,11 @@ export function escapeHtml(s: string): string {
 
 const REGISTRY_NOTE =
   'This registry is a plain list kept by the Do I Know Hue server. A certificate appears here when the server recorded a ' +
-  'player\u2019s synced progress showing every color recalled correctly five times in a row, and the numbers above are protected ' +
-  'by a signature the server made at that moment. The progress itself comes from the player\u2019s own device and is only ' +
-  'checked for plausibility, so this page shows what was recorded, not that nobody could have faked their play.';
+  'player\u2019s synced progress showing every color recalled correctly five times in a row. The serial number, the number of ' +
+  'colors, the memory span, the deck id and the issue date are covered by a signature the server made at that moment; the ' +
+  'display name, style, deck name and deck size are recorded beside them and are not. The progress itself comes from the ' +
+  'player\u2019s own device and is only checked for plausibility, so this page shows what was recorded, not that nobody ' +
+  'could have faked their play.';
 
 function page(title: string, body: string): string {
   return `<!doctype html>

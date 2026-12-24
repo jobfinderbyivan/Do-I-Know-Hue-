@@ -8,9 +8,10 @@
  *  - They reject accidents and crude edits: impossible dates, a streak above its own best, a card "learned" in
  *    less time than the schedule allows, a due date that does not follow the ladder, more new cards in a day than
  *    the app can hand out, ids that are not in the deck.
- *  - They make faking expensive in time: answer number s on a card cannot happen sooner than 2^s - 2 days after
- *    the first answer (answers on days 0, 2, 6, 14, 30 ...), so a faked Level 3 snapshot must claim a history of
- *    at least ~30 days, and a consistent one must also fit the growth bounds against the previous snapshot.
+ *  - They make a forged snapshot have to CLAIM a long history: answer number s on a card cannot happen sooner than
+ *    2^s - 2 days after the first answer (answers on days 0, 2, 6, 14, 30 ...), so a faked Level 3 snapshot must
+ *    claim at least ~30 days. They do NOT make faking expensive in real time: nothing here compares the claimed
+ *    history with the server's own clock since the account first synced, so one request can carry a whole history.
  *  - They never trust the client's own totals: every count the server stores is RECOMPUTED here from the card
  *    states that passed (`sanitisedCounts`). `settings`, `newToday` and `levelsReached` are ignored.
  * Everything is deterministic and offline: no network, and the clock is the `serverToday` argument.
@@ -89,10 +90,19 @@ const ID_SHAPE = /^[0-9a-f]{6}(?:-\d{1,4})?$/;
  * 2, 6, 14, 30, 62, 126, 254, 510) and is smaller above that, because intervals are capped at 365 days (section 5).
  */
 export function minDaysForStreak(s: number): number {
-  let days = 0;
-  for (let k = 1; k < s; k++) days += intervalDays(k);
-  return days;
+  // Closed form (a loop over `s` let one request with best = 999,999,999 block the server for tens of seconds).
+  // Intervals are 2^k for k = 1..8 and 365 from k = 9 on (section 5), so the sum is 2^s - 2 up to s = 9 and
+  // 510 + 365 * (s - 9) above that.
+  if (!(s > 1)) return 0;
+  if (s <= 9) return 2 ** s - 2;
+  return 510 + intervalDays(9) * (s - 9);
 }
+
+/**
+ * Highest streak the validator accepts. Past streak 9 every step adds a year, so 99 is already about 90 years of
+ * daily-ladder answers; anything higher is a forgery or a bug, and the cap keeps all arithmetic below cheap.
+ */
+export const MAX_STREAK = 99;
 
 const COUNT_FIELDS = ['streak', 'best', 'longestGap', 'wrong'] as const;
 
@@ -184,6 +194,8 @@ export function validateSnapshot(
       continue;
     }
     for (const f of COUNT_FIELDS) if (!isCount(c[f])) bad('number', `${f} must be a non-negative whole number.`);
+    if (isCount(c.streak) && c.streak > MAX_STREAK) bad('number', `streak must be at most ${MAX_STREAK}.`);
+    if (isCount(c.best) && c.best > MAX_STREAK) bad('number', `best must be at most ${MAX_STREAK}.`);
     const { first, last, due } = c;
     // first and last are real answer dates, so they cannot lie after tomorrow; `due` lies in the future by design.
     const pastOk = (v: unknown): boolean => v === null || (isISODate(v) && v <= horizon);
@@ -205,10 +217,14 @@ export function validateSnapshot(
         if (l < f) bad('order', 'last is before first.');
         if (streak > best) bad('streak-best', 'streak is above best.');
         const span = daysBetween(f, l);
-        if (best >= 1 && span < minDaysForStreak(best)) {
-          bad('too-fast', `best ${best} needs at least ${minDaysForStreak(best)} days between first and last, got ${span}.`);
+        const needDays = best >= 1 ? minDaysForStreak(best) : 0;
+        if (best >= 1 && span < needDays) {
+          bad('too-fast', `best ${best} needs at least ${needDays} days between first and last, got ${span}.`);
         }
         if (longestGap > span) bad('gap', 'longestGap is longer than the card has existed.');
+        // A streak of `best` answers needs a wait of at least intervalDays(best - 1) before its last step, because the
+        // app only shows a card once it is due. So the longest gap cannot be shorter than that.
+        if (best >= 2 && longestGap < intervalDays(best - 1)) bad('gap-too-short', 'longestGap is shorter than the ladder allows for this best streak.');
         if (wrong + best > span + 1) bad('too-many-answers', 'More answers than days (one answer per card per day).');
         const onLadder = d === addDays(l, intervalDays(streak));
         const afterMiss = wrong >= 1 && d === addDays(l, 1);

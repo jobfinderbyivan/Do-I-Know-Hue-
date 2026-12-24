@@ -20,6 +20,7 @@ Railway's replacement is "Infrastructure as Code" (a `.railway/railway.ts` file)
 ## 1. What you need before you start
 
 1. A **GitHub** account with this repository pushed to it (the `Dockerfile` must be in the top folder of the repository).
+   The code must be on the branch Railway deploys. The work was done on the branch `claude/hueknew-rebuild-spaced-rep-43rl51`. Either open a pull request from it into your default branch on GitHub and merge it, or choose that branch in the Railway service's Settings (look for the branch setting in the Source section; the exact label is UNVERIFIED).
 2. A **Railway** account, signed in with GitHub (railway.com).
 3. A way to make a random secret on your own computer (step 2 below). Either `openssl` (already installed on macOS and Linux, and in "Git Bash" on Windows) or Node.js (already needed for this project).
 
@@ -27,7 +28,7 @@ Railway's replacement is "Infrastructure as Code" (a `.railway/railway.ts` file)
 
 `BADGE_SIGNING_KEY` is a long random secret. The server uses it to sign certificates, so a certificate cannot be faked or edited later. Anyone who knows it could forge certificates, so it must never go into git, a chat, a screenshot or an email.
 
-Run **one** of these in a terminal (they print 64 random characters):
+**On a phone with no terminal:** use your password manager's password generator, set it to 64 characters, letters and digits only (no symbols), copy the result and keep it in the manager. Never type it into a chat. **On a computer,** run **one** of these in a terminal (they print 64 random characters):
 
 ```
 openssl rand -hex 32
@@ -93,6 +94,10 @@ What a healthy start looks like in the log (one line each): `database: pg; migra
 2. Open `https://<your-address>/health`. You should see `{"ok":true}`.
 3. Open `https://<your-address>/` for the game itself, and `https://<your-address>/api/leaderboard`. The leaderboard answers with `"total":0` and an empty list until someone joins.
 4. Open the game on your phone, join the leaderboard with a username, and play a few cards. Then reload `/api/leaderboard`: your name should appear after the app's next sync.
+
+5. **Check the join limit (needs a computer with `curl`; on a phone skip it and treat the limit as unproven).** The join limit keys on the client address, and how Railway passes that address is UNVERIFIED. From your computer run:
+   `for i in 1 2 3 4 5 6 7; do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<your-address>/api/join -H 'Content-Type: application/json' -H "X-Forwarded-For: 203.0.113.$i" -d '{}'; done`
+   Expected when the setting is right: seven answers of `400` before the limit and then `429`; what matters is that after about five requests from your real address you start seeing `429`. If all seven answer `400` (a made-up address got its own counter), set `TRUST_PROXY` to a number of proxy hops (try `1`) and test again. Even if the check fails, the service-wide ceiling of 300 joins per hour still applies.
 
 If something is wrong, see section 10.
 
@@ -161,11 +166,14 @@ The privacy promise shown in the app (one line on the join screen): data is kept
 | `PORT` | Railway sets it | Port to listen on (8787 when run by hand). |
 | `DATABASE_URL` | **Required** in production | PostgreSQL connection string. Without it (and not in production) the server uses PGlite, a small PostgreSQL stored in the `.pglite` folder, for local work. |
 | `BADGE_SIGNING_KEY` | **Required** in production | At least 32 characters. |
-| `NODE_ENV` | The Dockerfile sets `production` | `production` makes the two variables above mandatory. |
+| `NODE_ENV` | The Dockerfile sets `production` | Any value except `development` or `test` (and any Railway deployment) counts as production and makes the two variables above mandatory. A signing key with fewer than 10 different characters is refused. |
 | `STATIC_DIR` | Optional | Folder with the built web app (default `dist/web`). |
 | `PUBLIC_URL` | Optional | Public address for certificate links. |
 | `DATABASE_SSL` | Optional | `auto` (default), `disable`, `require` or `verify`; `DATABASE_CA_CERT` holds a CA certificate in PEM text for `verify`. |
-| `TRUST_PROXY` | Optional | `true` (default), `false`, or a number of proxy hops. |
+| `TRUST_PROXY` | Optional | `true` (default), `false`, or a number of proxy hops. Railway's docs name `X-Real-IP` for the client address and state no hop count (UNVERIFIED). A service-wide ceiling of 300 joins per hour and a per-address ceiling of 120 sync or badge requests per minute (applied before the request body is read) keep a wrong setting from meaning unlimited sign-ups. |
+| `HOST` | Optional | Interface to bind (default `0.0.0.0`, which Railway needs). |
+| `MIGRATIONS_DIR` | Optional | Folder with the SQL migration files (found automatically). |
+| `PGLITE_DIR` | Optional | Local development database folder, or the word `memory`. Never used in production. |
 | `LOG_LEVEL` | Optional | `info` by default. The device secret (the `Authorization` header) is never written to the log at any level. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | Recommended | Railway sends SIGTERM (a polite "please stop") and by default kills the old version immediately (VERIFIED: 0 seconds). The server stops accepting new requests and finishes the current ones on SIGTERM; this setting gives it time. |
 
@@ -174,5 +182,5 @@ See `.env.example` in the repository for the same list in file form.
 ## 14. Honest limits of this deployment
 
 - The Docker image was **not built with Docker** while writing this guide, because no Docker daemon was available. Instead the exact commands of the Dockerfile were run in a clean copy of the repository (`npm ci`, `npm run build`, `npm prune --omit=dev`) and the result was started with only production packages. The first real build happens on Railway.
-- The database code was tested with PGlite (a real PostgreSQL engine compiled to WebAssembly) in memory, and again through the same `pg` driver Railway will use, talking over the PostgreSQL network protocol to a PGlite server. It was not tested against Railway's PostgreSQL itself.
+- The database code was tested with PGlite (a real PostgreSQL engine compiled to WebAssembly) in memory. The `pg` driver path (`server/src/db/pg.ts`: connection pool, transactions, advisory lock, TLS fallback) was NOT run against any PostgreSQL server in this repository's tests; only its TLS decision functions have unit tests. Before relying on it, run `npx vitest run server --no-file-parallelism` with `TEST_DATABASE_URL` pointing at a scratch PostgreSQL if the test files support it (UNVERIFIED), or watch the first deploy's logs closely.
 - Railway bills for usage. Check your plan and prices on railway.com. (UNVERIFIED: I did not look up prices.)

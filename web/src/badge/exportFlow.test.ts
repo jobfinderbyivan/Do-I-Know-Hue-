@@ -54,6 +54,22 @@ describe('export flow', () => {
     }
   });
 
+  it('pushes the latest progress first (so the server has seen Level 3), and a failed push does not stop the request', async () => {
+    const order: string[] = [];
+    const a = args({ svgs: [] });
+    a.beforeIssue = vi.fn(async () => {
+      order.push('sync');
+      throw new Error('offline');
+    });
+    (a.api.issueBadge as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+      order.push('issue');
+      return { serial: 'HUE-AAAA-BBBB', verifyPath: '/verify/HUE-AAAA-BBBB' };
+    });
+    const res = await runBadgeExport(a);
+    expect(order).toEqual(['sync', 'issue']);
+    expect(res.certified).toBe(true);
+  });
+
   it('not joined: no certificate request at all, and the badge says Self-reported', async () => {
     const svgs: string[] = [];
     const a = args({ svgs, secret: null });

@@ -61,6 +61,11 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (body.deckId !== ctx.deck.deckId) {
       throw new HttpError(409, 'deck-mismatch', 'This app version uses a different deck than the server. Reload the app.', { activeDeckId: ctx.deck.deckId });
     }
+    const wait = ctx.joinGate();
+    if (wait > 0) {
+      reply.header('retry-after', String(wait));
+      throw new HttpError(429, 'rate-limited', `The leaderboard is very busy right now. Try again in ${wait} seconds.`, { retryAfterSeconds: wait });
+    }
     const at = ctx.now().toISOString();
     try {
       await db.query(

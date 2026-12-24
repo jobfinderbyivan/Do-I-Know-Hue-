@@ -374,6 +374,23 @@
   padding: calc(8px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
   pointer-events: none;
 }
+/* One quiet line when the browser refuses to store progress; above the stage, below sheets. */
+.storage-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: var(--z-topbar);
+  max-width: min(92vw, 520px);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: 500 12px/1.3 var(--font-ui, system-ui, sans-serif);
+  text-align: center;
+  pointer-events: none;
+}
 .arc {
   position: relative;
   justify-self: center;

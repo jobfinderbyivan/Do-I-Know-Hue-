@@ -16,7 +16,7 @@ describe('live region messages (docs/DECISIONS.md section 10)', () => {
   it('level messages use the names of section 5, and never call the deck official', () => {
     expect(levelMessage(1)).toBe('Level 1 reached: Daily Clear.');
     expect(LEVEL_COPY[2].name).toBe('Weekly Clear');
-    expect(LEVEL_COPY[3].name).toBe('Certified Color Knower');
+    expect(LEVEL_COPY[3].name).toBe('Color Knower'); // 'Certified' belongs to the server-verified badge only
     for (const l of [1, 2, 3] as const) expect(LEVEL_COPY[l].line.toLowerCase()).not.toContain('official');
   });
 });

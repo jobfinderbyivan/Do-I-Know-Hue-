@@ -7,6 +7,7 @@ import { LeaderboardSheetImpl } from './LeaderboardSheet';
 import { credentials, newPendingRecord, STORAGE_KEY } from './credentials';
 import { JoinStep } from './JoinStep';
 import { jsonResponse, tinyDeck, progressWith, TODAY } from './testkit';
+import { CONSENT_TEXT } from './JoinStep';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | undefined;
 
@@ -87,7 +88,8 @@ describe('join step', () => {
   it('shows the one-line consent text and what would be shared', () => {
     installFetch(() => undefined);
     render(<JoinStep deck={deck} progress={progress} today={TODAY} notice={null} />);
-    expect(screen.getByText('Your username and these counts appear on the public leaderboard until you delete them; no email, no password.')).toBeTruthy();
+    expect(screen.getByText(CONSENT_TEXT)).toBeTruthy(); // the exact wording lives in one place: JoinStep.tsx
+    expect(CONSENT_TEXT).toMatch(/progress for every color/); // the server also keeps per-color progress, and the consent says so
     expect(screen.getByText(/what the board would show today/i)).toBeTruthy();
   });
 

@@ -13,6 +13,7 @@ import { formatDate } from './toolkit';
 import { api as defaultApi, type SocialApi } from '../social/api';
 import { Sheet } from '../social/Sheet';
 import type { SocialSheetProps } from '../social/sheetProps';
+import { syncController } from '../social/syncController';
 import { useSocialRecord } from '../social/useLeaderboardSync';
 import { BadgeCarousel } from './BadgeCarousel';
 import { runBadgeExport, verifyUrlFor, type ExportFlowResult } from './exportFlow';
@@ -106,6 +107,7 @@ export function BadgeStudioImpl({ open, onClose, progress, deck, deps }: SocialS
         raster: deps?.raster,
         fontCss: deps?.fontCss,
         nav: deps?.nav,
+        beforeIssue: () => syncController.syncNow(),
         onImages: (images) => {
           setPhase('rendering');
           onImages(images);

@@ -6,6 +6,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { AnimatePresence, domAnimation, LazyMotion } from 'motion/react';
 import type { Deck, Settings } from '@shared/index';
+import { storageProblem } from '../data/persistence';
 import { watchDayRollover } from '../game/day';
 import { keyToIndex } from '../game/pills';
 import { useReducedMotionPreference } from '../game/motion-pref';
@@ -35,6 +36,7 @@ export interface ShellProps {
 export function Shell({ session, deck }: ShellProps): ReactElement {
   const snap = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const reduced = useReducedMotionPreference();
+  const cannotSave = useSyncExternalStore(storageProblem.subscribe, storageProblem.get);
   const [sheet, setSheet] = useState<SheetName>('none');
   const [statsMounted, setStatsMounted] = useState(false);
   const [creditsMounted, setCreditsMounted] = useState(false);
@@ -184,6 +186,11 @@ export function Shell({ session, deck }: ShellProps): ReactElement {
         <div inert={modalOpen}>
           <TopBar done={snap.day.done} total={snap.day.total} onStats={openStats} statsRef={statsButton} />
         </div>
+        {cannotSave ? (
+          <p className="storage-note" role="status" data-testid="storage-note">
+            Progress is not being saved in this browser. Allow site storage or leave private browsing to keep it.
+          </p>
+        ) : null}
 
         <AnimatePresence>{snap.celebration && <LevelUp key={snap.celebration.key} celebration={snap.celebration} deck={deck} reduced={reduced} />}</AnimatePresence>
 

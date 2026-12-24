@@ -44,6 +44,8 @@ export interface ServerConfig {
 
 /** Shortest signing key accepted: 32 characters, which `openssl rand -hex 32` exceeds (64 characters). */
 export const MIN_SIGNING_KEY_LENGTH = 32;
+/** A repeated or patterned key ("aaaa...") is refused; a random 32-hex key has about 16 different characters. */
+export const MIN_SIGNING_KEY_DISTINCT = 10;
 
 function parseTrustProxy(raw: string | undefined): boolean | number {
   if (raw === undefined || raw === '' || raw === 'true') return true;
@@ -55,7 +57,10 @@ function parseTrustProxy(raw: string | undefined): boolean | number {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd()): ServerConfig {
   const nodeEnv = env.NODE_ENV ?? 'development';
-  const production = nodeEnv === 'production';
+  // Anything except an explicit development or test run is treated as production, and so is any Railway deployment, so a
+  // misspelt NODE_ENV ("Production", "prod") cannot silently start on throwaway storage with a random signing key.
+  const onRailway = Boolean(env.RAILWAY_PROJECT_ID || env.RAILWAY_ENVIRONMENT_ID || env.RAILWAY_ENVIRONMENT_NAME);
+  const production = onRailway || (nodeEnv !== 'development' && nodeEnv !== 'test');
   const problems: string[] = [];
 
   const databaseUrl = env.DATABASE_URL?.trim() || undefined;
@@ -80,6 +85,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
     }
   } else if (signingKey.length < MIN_SIGNING_KEY_LENGTH) {
     problems.push(`BADGE_SIGNING_KEY is too short (${signingKey.length} characters; at least ${MIN_SIGNING_KEY_LENGTH} are required). Use \`openssl rand -hex 32\`.`);
+  } else if (new Set(signingKey).size < MIN_SIGNING_KEY_DISTINCT) {
+    problems.push(`BADGE_SIGNING_KEY looks guessable (fewer than ${MIN_SIGNING_KEY_DISTINCT} different characters). Use \`openssl rand -hex 32\`.`);
   }
 
   const portRaw = env.PORT ?? '8787';

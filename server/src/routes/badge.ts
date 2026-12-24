@@ -12,7 +12,6 @@ import { TITLE_CERTIFIED, validateForServer, validateUsername } from '@shared';
 import { requireUser } from '../auth';
 import { type AppContext, serverToday } from '../context';
 import { SERIAL_PATTERN, newSerial, signBadge, verifyBadgeSignature } from '../crypto';
-import { isUniqueViolation } from '../db/types';
 import { HttpError } from '../errors';
 import { parse } from '../http';
 import { type CardTuple, type StoredStats, buildProgress } from '../progress-store';
@@ -87,16 +86,15 @@ export function registerBadgeRoutes(app: FastifyInstance, ctx: AppContext): void
         const serial = newSerial();
         const fields = { serial, userId: user.id, colors: counts.best5, memorySpanDays: counts.memorySpanDays, deckId: deck.deckId, issuedAt };
         const signature = signBadge(fields, ctx.signingKey);
-        try {
-          await tx.query(
-            `insert into badges (serial, user_id, style, colors_memorized, deck_size, memory_span_days, deck_id, deck_name, display_name, issued_at, signature)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11)`,
-            [serial, user.id, body.style, counts.best5, counts.deckSize, counts.memorySpanDays, deck.deckId, deck.name, displayName, issuedAt.toISOString(), signature],
-          );
-          return { serial, colors: counts.best5, deckSize: counts.deckSize, span: counts.memorySpanDays };
-        } catch (err) {
-          if (!isUniqueViolation(err)) throw err; // a serial collision (1 in 10^12): draw another
-        }
+        // ON CONFLICT instead of catching the error: on PostgreSQL a failed statement aborts the whole transaction, so a
+        // retry loop around a caught unique violation could never succeed.
+        const inserted = await tx.query<{ serial: string }>(
+          `insert into badges (serial, user_id, style, colors_memorized, deck_size, memory_span_days, deck_id, deck_name, display_name, issued_at, signature)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11)
+           on conflict (serial) do nothing returning serial`,
+          [serial, user.id, body.style, counts.best5, counts.deckSize, counts.memorySpanDays, deck.deckId, deck.name, displayName, issuedAt.toISOString(), signature],
+        );
+        if (inserted.rows.length > 0) return { serial, colors: counts.best5, deckSize: counts.deckSize, span: counts.memorySpanDays };
       }
       throw new HttpError(500, 'internal', 'Could not allocate a serial number. Try again.');
     });

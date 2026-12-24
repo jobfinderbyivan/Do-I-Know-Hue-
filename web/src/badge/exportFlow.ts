@@ -28,6 +28,8 @@ export interface ExportFlowArgs {
   raster?: RasterEnv;
   fontCss?: string;
   nav?: ShareNav;
+  /** Awaited just before the certificate is requested: the app pushes its latest progress so the server has seen Level 3. Errors are ignored (the request then decides). */
+  beforeIssue?: () => Promise<unknown>;
   /** Called as soon as the PNGs exist, before the share sheet opens, so the UI can show download links at once. */
   onImages?: (images: ExportedImage[]) => void;
 }
@@ -87,6 +89,7 @@ export async function runBadgeExport(a: ExportFlowArgs): Promise<ExportFlowResul
     note = 'You have not joined the leaderboard, so this badge says Self-reported. Join the leaderboard to get a certificate with a verification code.';
   } else {
     try {
+      if (a.beforeIssue) await a.beforeIssue().catch(() => undefined);
       const cert = await a.api.issueBadge(a.secret, { style: a.style, displayName: a.displayName.trim() || undefined });
       serial = cert.serial;
       verifyPath = cert.verifyPath;

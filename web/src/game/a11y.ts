@@ -20,6 +20,6 @@ export function levelMessage(level: 1 | 2 | 3): string {
 export const LEVEL_COPY: Record<1 | 2 | 3, { name: string; line: string }> = {
   1: { name: 'Daily Clear', line: 'Every color answered correctly at least once.' },
   2: { name: 'Weekly Clear', line: 'Every color recalled correctly three times in a row.' },
-  3: { name: 'Certified Color Knower', line: 'Every color recalled correctly five times in a row.' },
+  3: { name: 'Color Knower', line: 'Every color recalled correctly five times in a row.' },
 };
 

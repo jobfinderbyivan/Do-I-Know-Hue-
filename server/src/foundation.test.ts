@@ -9,7 +9,7 @@ import type { Db } from './db/types';
 import { MIGRATIONS_DIR, rowCounts } from './test-helpers';
 
 describe('configuration (DECISIONS section 9, "Environment variables")', () => {
-  const good = { NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@h:5432/d', BADGE_SIGNING_KEY: 'k'.repeat(64) };
+  const good = { NODE_ENV: 'production', DATABASE_URL: 'postgres://u:p@h:5432/d', BADGE_SIGNING_KEY: '0123456789abcdef'.repeat(4) };
 
   it('refuses to start in production without DATABASE_URL and BADGE_SIGNING_KEY, with a clear message for each', () => {
     let msg = '';
@@ -26,6 +26,23 @@ describe('configuration (DECISIONS section 9, "Environment variables")', () => {
     expect(() => loadConfig({ ...good, DATABASE_URL: '' })).toThrow(/DATABASE_URL is not set/);
     expect(() => loadConfig({ ...good, BADGE_SIGNING_KEY: undefined })).toThrow(/BADGE_SIGNING_KEY is not set/);
     expect(() => loadConfig({ ...good, BADGE_SIGNING_KEY: 'short' })).toThrow(/too short/);
+  });
+
+  it('treats anything but an explicit development or test run as production, and every Railway deployment too', () => {
+    // A misspelt NODE_ENV must not start on throwaway storage with a random signing key.
+    expect(() => loadConfig({ NODE_ENV: 'Production' })).toThrow(/Refusing to start in production/);
+    expect(() => loadConfig({ NODE_ENV: 'prod' })).toThrow(/DATABASE_URL is not set/);
+    expect(() => loadConfig({ NODE_ENV: 'staging' })).toThrow(/BADGE_SIGNING_KEY is not set/);
+    expect(() => loadConfig({ RAILWAY_PROJECT_ID: 'abc' })).toThrow(/Refusing to start in production/); // NODE_ENV unset
+    expect(loadConfig({ NODE_ENV: 'development' }).production).toBe(false);
+    expect(loadConfig({ NODE_ENV: 'test' }).production).toBe(false);
+    expect(loadConfig({}).production).toBe(false);
+  });
+
+  it('refuses a signing key that is long enough but patterned', () => {
+    expect(() => loadConfig({ ...good, BADGE_SIGNING_KEY: 'k'.repeat(64) })).toThrow(/guessable/);
+    expect(() => loadConfig({ ...good, BADGE_SIGNING_KEY: 'ab'.repeat(20) })).toThrow(/guessable/);
+    expect(() => loadConfig({ ...good, BADGE_SIGNING_KEY: '0123456789abcdef'.repeat(2) })).not.toThrow();
   });
 
   it('accepts a complete production environment and reads PORT, and binds 0.0.0.0 by default', () => {

@@ -23,6 +23,14 @@ import { registerLeaderboardRoutes } from './routes/leaderboard';
 import { registerSyncRoutes } from './routes/sync';
 import { registerUserRoutes } from './routes/users';
 
+const REQUEST_TIMEOUT_MS = 30_000;
+const HOUR_MS = 3_600_000;
+/** Whole-service ceiling for new players per hour (see AppContext.joinGate). Generous for a hobby leaderboard. */
+export const GLOBAL_JOINS_PER_HOUR = 300;
+/** Per-address ceiling for sync and certificate requests, whatever bearer they carry. A real player syncs a few times a minute at most. */
+export const ADDRESS_WRITES_PER_MINUTE = 120;
+const ADDRESS_GUARD_MAX_KEYS = 20_000;
+
 /** Section 9: "body size limit 1 MiB". A full snapshot of a 4,447-card deck is about 300 KB. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
 
@@ -89,7 +97,12 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     logger: loggerOptions(opts.logger),
     trustProxy: trustProxySetting(opts.trustProxy ?? true),
     bodyLimit: BODY_LIMIT_BYTES,
+    // A slow-drip body must not hold a connection open forever (Fastify's default is no limit at all).
+    requestTimeout: REQUEST_TIMEOUT_MS,
   });
+
+  let joinWindowStart = 0;
+  let joinsInWindow = 0;
 
   const ctx: AppContext = {
     db: opts.db,
@@ -97,6 +110,17 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     now: opts.now ?? (() => new Date()),
     signingKey: opts.signingKey,
     publicUrl: opts.publicUrl,
+    joinGate: () => {
+      if (!limits) return 0;
+      const now = Date.now();
+      if (now - joinWindowStart >= HOUR_MS) {
+        joinWindowStart = now;
+        joinsInWindow = 0;
+      }
+      if (joinsInWindow >= GLOBAL_JOINS_PER_HOUR) return Math.max(1, Math.ceil((joinWindowStart + HOUR_MS - now) / 1000));
+      joinsInWindow += 1;
+      return 0;
+    },
     limit: (name, perUser = false) =>
       limits
         ? {
@@ -141,6 +165,30 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
         message: `Too many requests. Try again in ${Math.max(1, Math.ceil(context.ttl / 1000))} seconds.`,
         retryAfterSeconds: Math.max(1, Math.ceil(context.ttl / 1000)),
       }),
+    });
+  }
+
+  // --- per-address guard in front of the write routes ---------------------------------------------------------------
+  // The per-player limiters key on the bearer value, so requests with made-up bearers would each get a fresh bucket
+  // (and a 1 MiB body parsed before the secret is even looked up). This runs BEFORE body parsing and ignores the bearer.
+  if (limits) {
+    const hits = new Map<string, { n: number; resetAt: number }>();
+    app.addHook('onRequest', async (req, reply) => {
+      if (!req.url.startsWith('/api/sync') && !req.url.startsWith('/api/badge')) return;
+      const now = Date.now();
+      const key = clientKey(req.ip);
+      let entry = hits.get(key);
+      if (!entry || entry.resetAt <= now) {
+        if (hits.size >= ADDRESS_GUARD_MAX_KEYS) for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+        if (hits.size >= ADDRESS_GUARD_MAX_KEYS) hits.clear(); // under a flood of addresses: forget rather than grow without bound
+        entry = { n: 0, resetAt: now + 60_000 };
+        hits.set(key, entry);
+      }
+      entry.n += 1;
+      if (entry.n > ADDRESS_WRITES_PER_MINUTE) {
+        const wait = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+        return reply.code(429).header('retry-after', String(wait)).send({ code: 'rate-limited', message: `Too many requests. Try again in ${wait} seconds.`, retryAfterSeconds: wait });
+      }
     });
   }
 

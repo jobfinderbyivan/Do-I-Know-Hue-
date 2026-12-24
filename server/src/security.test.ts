@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { addDays } from '@shared';
 import { makeTinyDeck } from '../../shared/__fixtures__/reference-deck';
 import { afterAll, describe, expect, it } from 'vitest';
+import { ADDRESS_WRITES_PER_MINUTE, GLOBAL_JOINS_PER_HOUR } from './app';
 import { START, bearer, handBody, join as joinRequest, joinOk, json, newSecret, put, rowCounts, startServer, type TestServer } from './test-helpers';
 
 const servers: TestServer[] = [];
@@ -272,5 +273,54 @@ describe('rate-limit bucket of a client address', () => {
     expect(clientKey('2001:db8:0:43::1')).not.toBe(clientKey('2001:db8:0:42::1'));
     expect(clientKey('fe80::1%eth0')).toBe('fe80:0000:0000:0000::/64');
     expect(clientKey('::1')).toBe('0000:0000:0000:0000::/64');
+  });
+});
+
+
+describe('safety nets that do not depend on the proxy header being right', () => {
+  it('the service-wide join ceiling stops sign-ups even when every request claims a different address', async () => {
+    const s = await server({ rateLimit: {} });
+    // 300 joins, each from a made-up address (5 per address would be fine): all accepted.
+    let created = 0;
+    for (let i = 0; i < GLOBAL_JOINS_PER_HOUR + 3; i++) {
+      const r = await s.app.inject({
+        method: 'POST',
+        url: '/api/join',
+        headers: { 'x-forwarded-for': `${(i % 250) + 1}.${Math.floor(i / 250) + 1}.9.9` },
+        payload: { username: `Flood${i}`, secret: newSecret(), consent: true, policyVersion: 'v1', deckId: s.deck.manifest.deckId },
+      });
+      if (r.statusCode === 201) created++;
+      else {
+        expect(r.statusCode, `join ${i}`).toBe(429);
+        expect(json(r)).toMatchObject({ code: 'rate-limited' });
+        expect(Number(r.headers['retry-after'])).toBeGreaterThan(0);
+      }
+    }
+    expect(created).toBe(GLOBAL_JOINS_PER_HOUR);
+  });
+
+  it('sync and badge requests are counted per address BEFORE the body is read, whatever bearer they carry', async () => {
+    const s = await server({ rateLimit: {} });
+    const hit = (i: number) =>
+      s.app.inject({ method: 'PUT', url: '/api/sync', headers: { authorization: `Bearer ${newSecret()}`, 'content-type': 'application/json' }, payload: '{"junk":' + i + '}' });
+    const codes: number[] = [];
+    for (let i = 0; i < ADDRESS_WRITES_PER_MINUTE + 5; i++) codes.push((await hit(i)).statusCode);
+    expect(codes.slice(0, ADDRESS_WRITES_PER_MINUTE).filter((c) => c === 429)).toEqual([]);
+    expect(codes.slice(ADDRESS_WRITES_PER_MINUTE)).toEqual([429, 429, 429, 429, 429]);
+  });
+
+  it('the serial insert pattern: a taken serial is skipped without aborting the transaction', async () => {
+    const s = await server();
+    const me = await joinOk(s.app, s.deck, 'SerialOwner');
+    const row = await s.db.query<{ id: string }>('select id::text as id from users where username_key = $1', ['serialowner']);
+    const userId = row.rows[0]!.id;
+    const sql = `insert into badges (serial, user_id, style, colors_memorized, deck_size, memory_span_days, deck_id, deck_name, display_name, issued_at, signature)
+                 values ($1, $2, 'classic', 1, 1, 0, 'd', 'n', 'x', now(), 'sig') on conflict (serial) do nothing returning serial`;
+    await s.db.transaction(async (tx) => {
+      expect((await tx.query(sql, ['HUE-AAAA-AAAA', userId])).rows).toHaveLength(1);
+      expect((await tx.query(sql, ['HUE-AAAA-AAAA', userId])).rows).toHaveLength(0); // no error, transaction still usable
+      expect((await tx.query(sql, ['HUE-BBBB-BBBB', userId])).rows).toHaveLength(1);
+    });
+    void me;
   });
 });

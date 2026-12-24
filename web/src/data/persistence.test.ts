@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProgress, applyAnswer } from '@shared/index';
 import { GameSession } from '../game/session';
-import { PROGRESS_KEY, ProgressStore, SAVE_DEBOUNCE_MS } from './persistence';
+import { PROGRESS_KEY, ProgressStore, SAVE_DEBOUNCE_MS, resetStorageProblemForTests, storageProblem } from './persistence';
 import { FakeKv, realDeck } from '../test-support';
 
 const TODAY = '2026-03-10';
@@ -108,5 +108,33 @@ describe('ProgressStore', () => {
     expect(second.getActiveQuestion()?.cardId).toBe(first.getActiveQuestion()?.cardId);
     expect(second.getActiveQuestion()?.options.map((o) => o.id)).toEqual(first.getActiveQuestion()?.options.map((o) => o.id));
     expect(second.getProgress().stats.answers).toBe(4);
+  });
+});
+
+
+describe('a storage failure is visible to the player (one quiet line), not silent', () => {
+  beforeEach(() => resetStorageProblemForTests());
+
+  it('flags a failed read and notifies subscribers once', async () => {
+    const kv = new FakeKv();
+    kv.get = () => Promise.reject(new Error('blocked'));
+    const seen = vi.fn();
+    const off = storageProblem.subscribe(seen);
+    expect(storageProblem.get()).toBe(false);
+    await new ProgressStore(kv).load();
+    expect(storageProblem.get()).toBe(true);
+    expect(seen).toHaveBeenCalledTimes(1);
+    await new ProgressStore(kv).load(); // a second failure does not notify again
+    expect(seen).toHaveBeenCalledTimes(1);
+    off();
+  });
+
+  it('flags a failed write', async () => {
+    const kv = new FakeKv();
+    kv.set = () => Promise.reject(new Error('quota'));
+    const store = new ProgressStore(kv);
+    await store.saveNow(createProgress(realDeck().deck, '2026-12-23'));
+    expect(storageProblem.get()).toBe(true);
+    expect(store.degraded).toBe(true);
   });
 });

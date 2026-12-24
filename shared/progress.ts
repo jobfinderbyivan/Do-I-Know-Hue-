@@ -87,6 +87,8 @@ export function applyAnswer(progress: Progress, cardId: string, correct: boolean
 
   const next: Progress = {
     ...progress,
+    // A clock that was wrong at install must not make the whole history look impossible to the server.
+    startedOn: today < progress.startedOn ? today : progress.startedOn,
     cards: { ...progress.cards, [cardId]: after },
     introduced: progress.introduced + (isNew ? 1 : 0),
     newToday:
